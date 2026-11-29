@@ -58,9 +58,11 @@ export async function mountOpening(root, data) {
       </div>
       <p class="op-result" aria-live="polite"></p>
     </div>
+    <div class="op-reserve" aria-hidden="true"></div>
   `);
   const counter = root.querySelector(".op-counter");
   const after = root.querySelector(".op-after");
+  const reserve = root.querySelector(".op-reserve");
   const range = root.querySelector(".op-range");
   const playBtn = root.querySelector(".op-play");
   const result = root.querySelector(".op-result");
@@ -179,8 +181,12 @@ export async function mountOpening(root, data) {
     const avail = root.clientWidth || 1000;
     phone = avail < 560;
     const sqH = phone ? 112 : 150;
-    const fixed = counter.offsetHeight + after.offsetHeight + sqH + 12;
-    const roomH = Math.max(140, root.clientHeight - fixed);
+    // the whole block (counter, map, squares, controls, Show the data row) fits in the stage's height
+    const stage = root.parentElement;
+    const cs = getComputedStyle(stage);
+    const stageH = stage.clientHeight - parseFloat(cs.paddingTop) - parseFloat(cs.paddingBottom);
+    const fixed = counter.offsetHeight + after.offsetHeight + reserve.offsetHeight + sqH + 24;
+    const roomH = Math.max(140, stageH - fixed);
     projection.fitWidth(1000, fc);
     const ratio = path.bounds(fc)[1][1] / 1000;
     const W = Math.floor(Math.min(1000, avail, roomH / ratio));
@@ -280,12 +286,17 @@ export async function mountOpening(root, data) {
     paint(0);
     requestAnimationFrame(placeAfter);
   }
-  // Show the data and Methodology sit directly under the controls row: pull them up over the empty bottom of the
-  // sticky stage (it is one screen tall), so they meet the controls once the stage stops being held in place
+  // 24 px from the bottom of the map to the highest label over the squares; the card centered on the middle of the
+  // map + squares; Show the data and Methodology pulled up into the reserved row under the controls (the stage is one
+  // screen tall), so they sit there once the stage stops being held in place
   function placeAfter() {
+    const labelTop = d3.min(sqSvg.selectAll("text.cnt, text.later").nodes(), (n) => n.getBBox().y);
+    sqWrap.style.marginTop = `${Math.round(23 - labelTop)}px`;
     const stage = root.parentElement;
-    const gap = stage.getBoundingClientRect().bottom - after.getBoundingClientRect().bottom;
-    afterEl.style.marginTop = `${-Math.max(0, Math.round(gap - 12))}px`;
+    const sr = stage.getBoundingClientRect();
+    const mid = (mapWrap.getBoundingClientRect().top + sqWrap.getBoundingClientRect().bottom) / 2;
+    stage.style.setProperty("--op-card-shift", `${Math.round(mid - (sr.top + sr.height / 2))}px`);
+    afterEl.style.marginTop = `${-Math.max(0, Math.round(sr.bottom - reserve.getBoundingClientRect().top - 12))}px`;
   }
 
   // ------------------------------------------------------------------ painting

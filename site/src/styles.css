@@ -433,18 +433,20 @@ table.data th[aria-sort="descending"] button::after { content: " ▼"; font-size
 section.chapter.op-chapter { padding-top: 0; border-top: 0; }
 .op-scrolly { position: relative; }
 /* the Opening stage: one 1400 px unit (window − 80 px at most), a 340 px text card on the left and the graphic
-   (the map takes the rest, up to 1000 px; squares under it) on the right, top-aligned, both held in place while the
-   steps scroll by */
+   (the map takes the rest, up to 1000 px; squares under it; then the controls row and the Show the data row, their
+   space reserved from the start) on the right. The graphic block sits in the vertical middle of the screen; the card is
+   centered on the middle of the map + squares (--op-card-shift, set by opening.js), so it grows evenly up and down. */
 .op-sticky {
   position: sticky; top: 0; height: 100vh; height: 100svh; box-sizing: border-box;
   width: min(1400px, 100% - 80px); margin-inline: auto;
-  display: flex; flex-direction: row; align-items: flex-start; gap: 40px;
-  padding: 24px 0 12px; overflow: hidden;
+  display: flex; flex-direction: row; align-items: center; gap: 40px;
+  padding: 24px 0; overflow: hidden;
 }
 /* same card as the other chapters' step cards; it builds the paragraph one sentence per step */
 .op-text {
   width: 340px; flex: none; background: var(--paper); border: 1px solid var(--rule);
   box-shadow: 0 2px 14px rgba(18, 26, 38, .10); padding: 18px 22px; font-size: 18px; line-height: 1.55;
+  transform: translateY(var(--op-card-shift, 0px));
 }
 .op-text p { font-size: inherit; line-height: inherit; margin: 0 0 10px; transition: color var(--t-color) var(--ease); }
 .op-text p:last-of-type, .op-text p:has(+ p[data-state="future"]) { margin-bottom: 0; }
@@ -452,14 +454,15 @@ section.chapter.op-chapter { padding-top: 0; border-top: 0; }
 .op-text p[data-state="current"] { color: var(--ink); animation: op-in var(--t-color) var(--ease); }
 .op-text p[data-state="past"] { color: var(--muted); }
 @keyframes op-in { from { opacity: 0; } to { opacity: 1; } }
-.op-graphic { flex: 1 1 0; max-width: 1000px; align-self: stretch; min-width: 0; min-height: 0; display: flex; flex-direction: column; align-items: flex-start; }
+.op-graphic { flex: 1 1 0; max-width: 1000px; align-self: center; min-width: 0; min-height: 0; display: flex; flex-direction: column; align-items: flex-start; }
 /* the graphic appears when step 1 reaches the trigger (400 ms fade) and leaves again above it; no fade under reduced motion */
 .op-graphic { transition: opacity 400ms var(--ease), visibility 0s; }
 .op-graphic[data-on="false"] { opacity: 0; visibility: hidden; transition: opacity 400ms var(--ease), visibility 0s 400ms; }
 :root[data-motion="reduced"] .op-graphic { transition: none; }
 .op-counter { align-self: stretch; font-family: var(--sans); font-size: 14px; font-weight: 700; min-height: 20px; }
 .op-map svg, .op-squares svg { display: block; max-width: 100%; height: auto; }
-.op-squares { margin-top: 4px; }
+.op-squares { margin-top: 4px; } /* opening.js sets it so the squares' top label sits 24 px under the map */
+.op-reserve { height: 48px; flex: none; } /* where Show the data and Methodology land (12 px gap + 36 px row) */
 .op-after { align-self: stretch; transition: opacity var(--t-color) var(--ease); font-family: var(--sans); }
 .op-after[data-on="false"] { opacity: 0; visibility: hidden; }
 /* Replay, scrubber and Find your country: one row under the graphic, as wide as the map */
@@ -480,7 +483,7 @@ section.chapter.op-chapter { padding-top: 0; border-top: 0; }
 .methodology a { color: var(--ink); }
 .op-steps { position: relative; margin-top: -100vh; margin-top: -100svh; pointer-events: none; }
 .op-steps .step { margin: 0; padding: 0; border: 0; background: none; box-shadow: none; opacity: 0; height: 90vh; pointer-events: none; }
-.op-steps .step:first-child { margin-top: 30vh; }
+.op-steps .step:first-child { margin-top: 50vh; } /* step 1 fires as the stage reaches the top, so the block is centered */
 .op-steps .step:last-child { height: 70vh; margin-bottom: 0; } /* short: Show the data meets the controls soon after step 4 */
 .op-closing { margin-top: 40px; }
 .op-closing ul.four { font-size: 20px; line-height: 1.55; margin: 0 0 20px; padding-left: 1.2em; }
