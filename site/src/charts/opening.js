@@ -1,7 +1,8 @@
 // Chapter 0 · Opening v2 (docs/SPEC.md, Chapter 0). One sticky screen: three accumulating paragraphs above an Equal
 // Earth map (about 760 px) with one square per country under it, both shaded by the 10-minute refresh in which Pope
-// Francis first trended (PuBu, darkest = 07:50). Steps: 07:50 (22) → 08:00 (67) → 08:10–08:50 (114); after the
-// steps the "Later" countries fill (123 in 24 hours) and Replay the moment, the scrubber and Find your country appear.
+// Francis first trended (PuBu, darkest = 07:50). The graphic is hidden until step 1 (400 ms fade in, empty).
+// Steps: 07:50 (22) → 08:00 (67) → 08:10–08:50 (114); after the steps the "Later" countries fill (123 in 24 hours)
+// and Replay the moment, the scrubber and Find your country appear.
 import * as d3 from "d3";
 import { worldLand, bindTerritoryTips } from "../lib/world.js";
 import { scrolly } from "../lib/scrolly.js";
@@ -358,9 +359,14 @@ export async function mountOpening(root, data) {
     after.inert = !on;
     afterEl.hidden = !on;
   }
+  // before step 1 the reader sees only the first paragraph; the graphic is hidden (it fades in over 400 ms at step 1)
   function setParas(i) {
-    const cur = Math.min(i, 2);
-    paras.forEach((p, j) => { p.dataset.state = i < 0 || j > cur ? "future" : j === cur ? "current" : "past"; });
+    const cur = Math.max(0, Math.min(i, 2));
+    paras.forEach((p, j) => { p.dataset.state = j > cur ? "future" : j === cur ? "current" : "past"; });
+  }
+  function setGraphic(on) {
+    root.dataset.on = String(on);
+    root.inert = !on;
   }
 
   function onStep(i, dir, { animate }) {
@@ -368,13 +374,15 @@ export async function mountOpening(root, data) {
     setParas(i);
     const target = i < 0 ? -1 : STEP_K[i];
     if (i < 3) setAfter(false);
+    setGraphic(i >= 0);
     if (!animate || reducedMotion()) {
       k = target;
       paint(0);
       if (i === 3) setAfter(true);
       return;
     }
-    if (i === 0 || i === 1) { sequence(target, target, 700); return; }
+    if (i === 0) { k = -1; paint(0); sequence(0, 0, 700, 400); return; } // the empty map fades in, then 07:50 fills
+    if (i === 1) { sequence(target, target, 700); return; }
     if (i === 2) { sequence(Math.max(k + 1, 2), target, 500); return; }
     // after the steps: the "Later" countries fill, then the controls appear
     const end = sequence(LAST, LAST, 600);
@@ -450,6 +458,7 @@ export async function mountOpening(root, data) {
 
   // ------------------------------------------------------------------ start
   setParas(-1);
+  setGraphic(false);
   setAfter(false);
   render();
   let rt, lastSize = "";

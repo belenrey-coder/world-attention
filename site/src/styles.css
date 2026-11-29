@@ -411,15 +411,15 @@ table.data th[aria-sort="descending"] button::after { content: " ▼"; font-size
    moves up under it. At the end the block sits at the bottom of the section, so the Opening starts right under it. */
 .title-screen { position: relative; box-sizing: border-box; height: 100vh; height: 100svh; margin: 0; background: var(--paper); z-index: 2; }
 .ts-head { position: absolute; top: 0; left: 0; right: 0; will-change: transform; }
-.ts-col { position: relative; width: min(var(--text-col), 100% - 2 * var(--gutter)); margin: 0 auto; text-align: center; }
-.ts-title { font-family: var(--serif); font-weight: 700; font-size: 64px; line-height: 1.05; letter-spacing: -.02em; color: var(--ink); margin: 0; }
-.ts-sub { font-family: var(--serif); font-weight: 400; font-size: 22px; line-height: 1.4; color: var(--ink); margin: 16px 0 0; }
+.ts-col { position: relative; width: min(1000px, 100% - 2 * var(--gutter)); margin: 0 auto; text-align: center; }
+.ts-title { font-family: var(--serif); font-weight: 700; font-size: clamp(72px, 6.3vw, 120px); line-height: 1.05; letter-spacing: -.01em; color: var(--ink); margin: 0; }
+.ts-sub { font-family: var(--serif); font-weight: 400; font-size: clamp(24px, 1.6vw, 30px); line-height: 1.35; color: var(--ink); margin: clamp(32px, 2.5vw, 48px) 0 0; }
 .ts-byline { font-family: var(--sans); font-size: 13px; line-height: 1.5; color: var(--ink); margin: 18px 0 0; opacity: 0; }
 .ts-byline b { font-weight: 700; }
-.ts-data { font-family: var(--sans); font-size: 12px; line-height: 1.5; color: var(--muted); margin: 6px 0 0; }
+.ts-data { font-family: var(--sans); font-size: 13px; line-height: 1.5; color: var(--muted); margin: 6px 0 0; }
 .ts-data a { color: inherit; text-decoration: underline; text-underline-offset: 2px; }
 /* the reduced-motion switch rides with the byline, outside the centered column so the header text stays as specified */
-.ts-motion { position: absolute; left: 100%; top: 0; margin-left: 24px; white-space: nowrap; opacity: 0; }
+.ts-motion { position: absolute; left: calc(50% + var(--text-col) / 2); top: 0; margin-left: 24px; white-space: nowrap; opacity: 0; }
 .ts-motion button { font-size: 12px; min-height: 32px; padding: 0 10px; }
 .ts-motion[data-off="true"] { visibility: hidden; }
 /* desktop-only article (1280–1920 px, minimum 1024 px): narrower screens get one line saying so */
@@ -441,6 +441,10 @@ section.chapter.op-chapter { padding-top: 0; border-top: 0; }
 .op-text p[data-state="future"] { opacity: 0; }
 .op-text p[data-state="past"] { color: var(--muted); }
 .op-graphic { width: min(760px, 100%); flex: 1 1 auto; min-height: 0; display: flex; flex-direction: column; align-items: center; margin-top: 6px; }
+/* the graphic appears when step 1 reaches the trigger (400 ms fade) and leaves again above it; no fade under reduced motion */
+.op-graphic { transition: opacity 400ms var(--ease), visibility 0s; }
+.op-graphic[data-on="false"] { opacity: 0; visibility: hidden; transition: opacity 400ms var(--ease), visibility 0s 400ms; }
+:root[data-motion="reduced"] .op-graphic { transition: none; }
 .op-counter { align-self: stretch; font-family: var(--sans); font-size: 14px; font-weight: 700; min-height: 20px; }
 .op-map svg, .op-squares svg { display: block; max-width: 100%; height: auto; }
 .op-squares { margin-top: 4px; }
