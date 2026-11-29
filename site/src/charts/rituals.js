@@ -2,8 +2,7 @@
 // meridians, play, scrubber, pick your country), a usual day over every day of the archive, and the holiday circle
 // that unrolls into two timelines.
 import * as d3 from "d3";
-import { feature } from "topojson-client";
-import worldUrl from "world-atlas/countries-50m.json?url";
+import { worldLand, bindTerritoryTips } from "../lib/world.js";
 import { scrolly } from "../lib/scrolly.js";
 import { createTooltip } from "../lib/tooltip.js";
 import { showTheData } from "../lib/table.js";
@@ -12,7 +11,7 @@ import { pubu, gnbu, neutral } from "../lib/colors.js";
 
 let worldP = null;
 const loadWorld = () => (worldP ||= Promise.all([
-  fetch(worldUrl).then((r) => r.json()),
+  worldLand(),
   fetch(`${import.meta.env.BASE_URL}data/countries.json`).then((r) => r.json()),
 ]));
 const clock = (h) => (h === 0 ? "midnight" : h === 12 ? "noon" : `${h % 12} ${h < 12 ? "a.m." : "p.m."}`);
@@ -28,7 +27,7 @@ export async function mountWeatherMap(root, data) {
   const N = neutral();
   const isoById = new Map(cl.countries.map((c) => [c.id, c.iso2]));
   const byIso = new Map(data.countries.map((c) => [c.iso2, c]));
-  const land = feature(world, world.objects.countries).features.filter((f) => f.id !== "010");
+  const land = world; // shared land (lib/world.js)
   const ordered = data.countries.slice().sort((a, b) => a.utc_peak_hour - b.utc_peak_hour || a.utc_offset_h - b.utc_offset_h);
   root.innerHTML = `
     <p class="chart-title">The weather at 6 a.m., everywhere</p>
@@ -111,6 +110,7 @@ export async function mountWeatherMap(root, data) {
       .on("pointermove", (ev) => { if (ev.pointerType !== "touch") tip.move(ev); })
       .on("pointerleave", (ev) => { if (ev.pointerType === "touch") return; hot = null; paint(0); tip.hide(); })
       .on("click", (ev, f) => { ev.stopPropagation(); hot = byIso.get(isoById.get(f.id)); paint(0); tip.show(html(hot), ev, ev.currentTarget); });
+    bindTerritoryTips(paths, tip, (f) => byIso.has(isoById.get(f.id)));
   }
   keyNav(svg.node(), {
     items: () => ordered.map((c) => ({ c, el: document.getElementById(`wm-${c.iso2}`) })),
@@ -428,7 +428,7 @@ export async function mountHolidays(root, data) {
   // ------------------------------------------------------------------ tap a holiday: countries both years
   const iso2name = new Map(cl.countries.map((c) => [c.iso2, c.name]));
   const isoById = new Map(cl.countries.map((c) => [c.id, c.iso2]));
-  const land = feature(world, world.objects.countries).features.filter((f) => f.id !== "010");
+  const land = world; // shared land (lib/world.js)
   after.innerHTML = `
     <div class="controls hc-controls" role="group" aria-label="Show">
       <span class="rd-show">Show:</span>

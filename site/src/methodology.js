@@ -4,6 +4,7 @@
 
 const SOURCE = "Source: Google Trends “Trending Now” national feeds for 125 countries, archived every 10 minutes from Nov. 27, 2024, to May 17, 2026 (GoogleTrendArchive on Hugging Face). This analysis uses the GoogleTrendArchive snapshot from Nov. 27, 2024, to May 17, 2026 (revision 29ffe37172a0c9b73297493141789d9732eca09b); the archive has since been extended to Nov. 13, 2026. English topic names and translations were generated with Claude, an AI model, and spot-checked by hand.";
 const FEEDS = "Every count uses the 125 national feeds. Only for the weather hour in the United States, Canada and Russia, which span many time zones, do we use their regional feeds, each region in its own zone.";
+const MAPS = "Borders from Natural Earth; overseas territories are shown separately and appear without data unless they have their own feed.";
 const GAPS = "Google’s collection has gaps on a few days; those days are hatched and their counts are lower bounds.";
 
 export const METHODS = {
@@ -13,6 +14,7 @@ export const METHODS = {
     "“Searched as” lists up to three Pope titles that trended in that country at its first refresh, local-language titles first, then by searches. Titles appear as they trended in each country’s feed; many countries search world news in English. The archive stores titles in lower case.",
     "We added 21 titles, most of them in local languages and found by hand in the same refreshes, to the Pope Francis event, together with the topics they belong to (which also hold “pope”, “папа римський” and “教宗” in a few countries), from 2 hours before the announcement to 24 hours after: Sweden “påve franciskus”; Russia “папа римский”; Portugal “papa”; the Netherlands “paus”, “paus overleden”; South Korea “교황”; Belgium “pape”, “paus”; Croatia “papa”; Vietnam “giáo hoàng francis”; Italy “papa francesco pasqua”; Austria “papst”; Japan “ローマ教皇”; Poland “papiez”, “папа римский”; Switzerland “papst”; Czechia “papež”; Latvia “папа римский”; Bosnia and Herzegovina “papa”; Israel “папа римский”; Moldova “papa de la roma”.",
     "Times are UTC. Local time uses each country’s capital, on that date. In countries with several time zones the clock differed elsewhere; at 07:50 UTC it was 3:50 a.m. in Washington and 12:50 a.m. in Los Angeles.",
+    MAPS,
   ],
   local: [
     `${SOURCE}`,
@@ -24,6 +26,7 @@ export const METHODS = {
     "A global moment is a topic trending in 15 or more countries within one hour. A shock is a global moment nobody scheduled. These are the 60 widest, each checked by hand and counted at event level: the main topic plus the topics accepted as the same event, from 2 hours before the moment to 24 hours after.",
     "Each line counts the countries trending every 10 minutes for 3 hours, timed from the third country to start (so one early feed doesn’t set the clock). Types: deaths and outages from a keyword rule and hand labels; politics or conflict and other from the pipeline’s sub-kind rule.",
     "Times are UTC; countries in the same 10-minute refresh tie.",
+    MAPS,
   ],
   appointments: [
     `${SOURCE}`,
@@ -55,6 +58,7 @@ export const METHODS = {
     `${SOURCE}`,
     `Weather counts only “today” searches (“clima”, “tempo”, “天気”…); “weather tomorrow” is left out. Each country’s hour is the local hour with the most weather trends over the archive (20 or more trends). ${FEEDS}`,
     "The map shows world time (UTC) with solar-time meridians; a country lights up when it is 6 a.m. there on its typical clock.",
+    MAPS,
   ],
   usualday: [
     `${SOURCE}`,
@@ -65,6 +69,7 @@ export const METHODS = {
     `${SOURCE}`,
     "Holidays that appear twice in the archive (Halloween, Diwali and Eid al-Adha appear once and are left out). Each holiday is a hand-checked group of topics (about 90% precise). Countries are counted per UTC day, from 10 days before each holiday date to 5 days after.",
     "A holiday is “moving” when its date shifted by more than 3 days between the two years. “Both years” counts the countries where it trended in both windows.",
+    MAPS,
   ],
   clocks: [
     `${SOURCE}`,
@@ -76,6 +81,7 @@ export const METHODS = {
     "Each hour, a country shows its top active trend. A shared topic is one active in two or more countries that hour; the five widest are colored. A topic is strong when over half of its countries started it in the last 3 hours, pale when it lingers. Hidden topics never appear: they are sensitive searches (crime, death, sexual content and the like) seen in two countries or fewer, plus junk entries such as single characters; they still count in totals.",
     "The day strip shows each UTC day’s widest moment (shocks and appointments at event level). Country Wrapped is built from the same 18 months; feeds that refresh less often catch fewer short trends.",
     GAPS,
+    MAPS,
   ],
 };
 

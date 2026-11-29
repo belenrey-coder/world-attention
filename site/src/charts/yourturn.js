@@ -1,8 +1,7 @@
 // Your turn (docs/SPEC.md, Your turn): every hour of the 18 months on a map where countries searching the same thing
 // share a color (frames loaded per month on demand), a day strip, an hour slider, jump buttons, and Country Wrapped.
 import * as d3 from "d3";
-import { feature } from "topojson-client";
-import worldUrl from "world-atlas/countries-50m.json?url";
+import { worldLand, bindTerritoryTips } from "../lib/world.js";
 import { onEnterView } from "../lib/scrolly.js";
 import { createTooltip } from "../lib/tooltip.js";
 import { showTheData } from "../lib/table.js";
@@ -26,11 +25,11 @@ export async function mountYourTurn(rootEl, daysData) {
   const N = neutral();
   const SLOT = [G.teal, G.green, G.sky, G.aqua, G.mint];
   const pale = (c) => d3.interpolateRgb(c, "#ffffff")(0.58);
-  const [world, cl, wIndex] = await Promise.all([fetch(worldUrl).then((r) => r.json()), loadData("countries.json"), loadData("wrapped/index.json")]);
+  const [world, cl, wIndex] = await Promise.all([worldLand(), loadData("countries.json"), loadData("wrapped/index.json")]);
   const isoById = new Map(cl.countries.map((c) => [c.id, c.iso2]));
   const tzOf = new Map(cl.countries.map((c) => [c.iso2, c.tz]));
   const nameOf = new Map(cl.countries.map((c) => [c.iso2, c.name]));
-  const land = feature(world, world.objects.countries).features.filter((f) => f.id !== "010");
+  const land = world; // shared land (lib/world.js)
   const days = daysData.days;
   const dayIdx = new Map(days.map((d, i) => [d.date, i]));
   const main = document.getElementById("yt-main");
@@ -187,6 +186,7 @@ export async function mountYourTurn(rootEl, daysData) {
       .on("pointermove", (ev) => { if (ev.pointerType !== "touch") tip.move(ev); })
       .on("pointerleave", (ev) => { if (ev.pointerType === "touch") return; st.hover = null; paint(0); tip.hide(); })
       .on("click", (ev, f) => { ev.stopPropagation(); st.hover = isoById.get(f.id); paint(0); tip.show(tipHtml(st.hover), ev, ev.currentTarget); });
+    bindTerritoryTips(paths, tip, (f) => isoById.has(f.id));
   }
   onEscape(() => { st.hover = null; tip.hide(true); paint(0); stop(); });
 

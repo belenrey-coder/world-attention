@@ -1,27 +1,23 @@
 // A small Equal Earth map in the Opening's encoding (PuBu by 10-minute refresh after the first country, darkest =
 // first; "Later" outlined), with a one-time replay. Used by the Shocks event card.
 import * as d3 from "d3";
-import { feature } from "topojson-client";
-import worldUrl from "world-atlas/countries-50m.json?url";
+import { worldLand } from "../lib/world.js";
 import { pubu, neutral } from "../lib/colors.js";
 import { reducedMotion } from "../lib/a11y.js";
 
-let worldP = null;
 let countriesP = null;
-const world = () => (worldP ||= fetch(worldUrl).then((r) => r.json()));
 const countryList = () => (countriesP ||= fetch(`${import.meta.env.BASE_URL}data/countries.json`).then((r) => r.json()));
 
 export const BIN_LABELS = ["+0", "+10 min", "+20 min", "+30 min", "+40 min", "+50 min", "+60 min", "Later"];
 
 /** el: container; minutes: [[iso2, minutes after the first country], ...]. Returns { replay() }. */
 export async function miniMap(el, minutes, { label = "" } = {}) {
-  const [w, cl] = await Promise.all([world(), countryList()]);
+  const [land, cl] = await Promise.all([worldLand(), countryList()]);
   const P = pubu();
   const N = neutral();
   const SHADE = [P[6], P[5], P[4], P[3], P[2], P[1], P[0], N.paper];
   const isoById = new Map(cl.countries.map((c) => [c.id, c.iso2]));
   const bin = new Map(minutes.map(([c, m]) => [c, Math.min(7, Math.floor(m / 10))]));
-  const land = feature(w, w.objects.countries).features.filter((f) => f.id !== "010");
   const W = el.clientWidth || 360;
   const proj = d3.geoEqualEarth().fitWidth(W, { type: "FeatureCollection", features: land });
   const path = d3.geoPath(proj);

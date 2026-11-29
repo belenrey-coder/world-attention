@@ -3,8 +3,7 @@
 // Francis first trended (PuBu, darkest = 07:50). Steps: 07:50 (22) → 08:00 (67) → 08:10–08:50 (114); after the
 // steps the "Later" countries fill (123 in 24 hours) and Replay the moment, the scrubber and Find your country appear.
 import * as d3 from "d3";
-import { feature } from "topojson-client";
-import worldUrl from "world-atlas/countries-50m.json?url";
+import { worldLand, bindTerritoryTips } from "../lib/world.js";
 import { scrolly } from "../lib/scrolly.js";
 import { createTooltip } from "../lib/tooltip.js";
 import { showTheData } from "../lib/table.js";
@@ -17,7 +16,6 @@ const HOURS = ["", "one", "two"];
 const VATICAN = [12.4534, 41.9029];
 
 export async function mountOpening(root, data) {
-  const world = await (await fetch(worldUrl)).json();
   const countries = await (await fetch(`${import.meta.env.BASE_URL}data/countries.json`)).json();
   const P = pubu();
   const N = neutral();
@@ -74,7 +72,7 @@ export async function mountOpening(root, data) {
   const counterText = (kk) => (kk < 0 ? "" : kk >= LAST ? `Within 24 hours · ${total} countries` : `${bins[kk]} UTC · ${cumAt(kk)} countries`);
 
   // ------------------------------------------------------------------ map + squares
-  const land = feature(world, world.objects.countries).features.filter((f) => f.id !== "010"); // no Antarctica
+  const land = await worldLand(); // Natural Earth, no Antarctica, overseas territories split out
   const fc = { type: "FeatureCollection", features: land };
   const mapWrap = root.querySelector(".op-map");
   const svg = d3.select(mapWrap).append("svg")
@@ -413,6 +411,7 @@ export async function mountOpening(root, data) {
       .on("pointerleave", (ev) => { if (ev.pointerType !== "touch" && !tip.pinned) { hot = null; paintSelection(); tip.hide(); } })
       .on("click", (ev, d) => { ev.stopPropagation(); setHot(getR(d), ev, ev.currentTarget); });
     mapSel.filter((f) => isoById.has(f.id)).call(over((f) => byIso.get(isoById.get(f.id))));
+    bindTerritoryTips(mapSel, tip, (f) => isoById.has(f.id));
     dotSel.call(over((f) => byIso.get(isoById.get(f.id))));
     sqSel.call(over((d) => d.r));
   }
