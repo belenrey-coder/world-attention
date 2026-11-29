@@ -1,8 +1,10 @@
-// Chapter 0 · Opening v2 (docs/SPEC.md, Chapter 0). One sticky screen: three accumulating paragraphs above an Equal
-// Earth map (about 760 px) with one square per country under it, both shaded by the 10-minute refresh in which Pope
-// Francis first trended (PuBu, darkest = 07:50). The graphic is hidden until step 1 (400 ms fade in, empty).
-// Steps: 07:50 (22) → 08:00 (67) → 08:10–08:50 (114); after the steps the "Later" countries fill (123 in 24 hours)
-// and Replay the moment, the scrubber and Find your country appear.
+// Chapter 0 · Opening v2 (docs/SPEC.md, Chapter 0). One sticky stage, 1200 px: on the left a 380 px card that builds
+// the paragraph one sentence per step (earlier sentences muted); on the right an Equal Earth map (about 800 px) with
+// one square per country under it, both shaded by the 10-minute refresh in which Pope Francis first trended (PuBu,
+// darkest = 07:50). The graphic is hidden until step 1 (400 ms fade in, empty). Steps: 07:50 (22) → 08:00 (67) →
+// 08:10–08:50 tied to the scroll position (each refresh over a fifth of step 3; scrolling back rewinds) to 114; after
+// the steps the "Later" countries fill (123 by the end of the day) and Replay the moment, the scrubber and Find your
+// country appear. Reduced motion: each step shows its end state.
 import * as d3 from "d3";
 import { worldLand, bindTerritoryTips } from "../lib/world.js";
 import { scrolly } from "../lib/scrolly.js";
@@ -68,6 +70,7 @@ export async function mountOpening(root, data) {
   let found = null; // from "Find your country"
   let timers = [];
   let afterOn = false;
+  let steps = null; // the scroll engine for the four steps
 
   const cumAt = (kk) => (kk < 0 ? 0 : kk >= LAST ? total : data.cumulative_by_bin[kk]);
   const counterText = (kk) => (kk < 0 ? "" : kk >= LAST ? `Within 24 hours · ${total} countries` : `${bins[kk]} UTC · ${cumAt(kk)} countries`);
@@ -171,14 +174,14 @@ export async function mountOpening(root, data) {
   let labelPlacement = "";
 
   function render() {
-    const avail = root.clientWidth || 760;
+    const avail = root.clientWidth || 800;
     phone = avail < 560;
     const sqH = phone ? 112 : 168;
     const fixed = counter.offsetHeight + after.offsetHeight + sqH + 12;
     const roomH = Math.max(140, root.clientHeight - fixed);
     projection.fitWidth(1000, fc);
     const ratio = path.bounds(fc)[1][1] / 1000;
-    const W = Math.floor(Math.min(760, avail, roomH / ratio));
+    const W = Math.floor(Math.min(800, avail, roomH / ratio));
     projection.fitWidth(W, fc);
     let H = Math.ceil(path.bounds(fc)[1][1]) + 2;
     // Vatican City: first a two-line label ("Vatican / City", 11 px) south of Sicily; if that box would cover any
@@ -298,7 +301,7 @@ export async function mountOpening(root, data) {
     range.value = String(Math.max(0, k));
     range.setAttribute("aria-valuetext", counterText(Math.max(0, k)));
   }
-  // selection: white 2.5 px outline on the country and its square; on the palest fills a 1 px grey ring outside it
+  // selection: white 1.25 px outline on the country and its square; on the palest fills a 0.75 px grey ring outside it
   function paintSelection() {
     const sel = selected();
     const feats = sel.map((r) => ({ r, f: land.find((f) => isoById.get(f.id) === r.iso2) })).filter((x) => x.f);
@@ -313,9 +316,9 @@ export async function mountOpening(root, data) {
       const g = d3.select(this);
       const [cx, cy] = path.centroid(f);
       const d = tinyIds.has(f.id) ? `M${cx - 3},${cy}a3,3 0 1,0 6,0a3,3 0 1,0 -6,0` : path(f);
-      g.select(".ring").attr("d", d).attr("fill", "none").attr("stroke", N.muted).attr("stroke-width", 4.5)
+      g.select(".ring").attr("d", d).attr("fill", "none").attr("stroke", N.muted).attr("stroke-width", 2.75)
         .attr("stroke-linejoin", "round").attr("visibility", isPale(r, k) ? "visible" : "hidden");
-      g.select(".edge").attr("d", d).attr("fill", "none").attr("stroke", N.paper).attr("stroke-width", 2.5).attr("stroke-linejoin", "round");
+      g.select(".edge").attr("d", d).attr("fill", "none").attr("stroke", N.paper).attr("stroke-width", 1.25).attr("stroke-linejoin", "round");
     });
     const sq = placed.filter((d) => sel.includes(d.r) && d.b <= k);
     gSqSel.selectAll("g.sel").data(sq, (d) => d.r.iso2).join((en) => {
@@ -325,11 +328,11 @@ export async function mountOpening(root, data) {
       return g;
     }).each(function (d) {
       const g = d3.select(this);
-      g.select(".ring").attr("x", d.x - 2.25).attr("y", d.y - 2.25).attr("width", d.size + 4.5).attr("height", d.size + 4.5)
-        .attr("rx", 2).attr("fill", "none").attr("stroke", N.muted).attr("stroke-width", 1)
+      g.select(".ring").attr("x", d.x - 1.5).attr("y", d.y - 1.5).attr("width", d.size + 3).attr("height", d.size + 3)
+        .attr("rx", 2).attr("fill", "none").attr("stroke", N.muted).attr("stroke-width", 0.75)
         .attr("visibility", isPale(d.r, k) ? "visible" : "hidden");
       g.select(".edge").attr("x", d.x - 0.5).attr("y", d.y - 0.5).attr("width", d.size + 1).attr("height", d.size + 1)
-        .attr("rx", 1.5).attr("fill", "none").attr("stroke", N.paper).attr("stroke-width", 2.5);
+        .attr("rx", 1.5).attr("fill", "none").attr("stroke", N.paper).attr("stroke-width", 1.25);
     });
   }
 
@@ -375,6 +378,7 @@ export async function mountOpening(root, data) {
     const target = i < 0 ? -1 : STEP_K[i];
     if (i < 3) setAfter(false);
     setGraphic(i >= 0);
+    if (i === 2 && !reducedMotion()) { scrub(animate); return; } // tied to the scroll position, however the reader got here
     if (!animate || reducedMotion()) {
       k = target;
       paint(0);
@@ -383,11 +387,39 @@ export async function mountOpening(root, data) {
     }
     if (i === 0) { k = -1; paint(0); sequence(0, 0, 700, 400); return; } // the empty map fades in, then 07:50 fills
     if (i === 1) { sequence(target, target, 700); return; }
-    if (i === 2) { sequence(Math.max(k + 1, 2), target, 500); return; }
     // after the steps: the "Later" countries fill, then the controls appear
     const end = sequence(LAST, LAST, 600);
     at(end, () => setAfter(true));
   }
+
+  // step 3: 08:10 … 08:50, each refresh over one fifth of the step's scroll distance (scrolling back rewinds)
+  const step3 = scrollyEl.querySelectorAll(".op-steps .step")[2];
+  const step4 = scrollyEl.querySelectorAll(".op-steps .step")[3];
+  function scrubK() {
+    const line = window.innerHeight * 0.5; // the scrolly trigger line
+    const a = step3.getBoundingClientRect().top, b = step4.getBoundingClientRect().top;
+    const f = Math.max(0, Math.min(0.9999, (line - a) / Math.max(1, b - a)));
+    return 2 + Math.floor(f * 5); // 2 = 08:10 … 6 = 08:50
+  }
+  function scrub(animate = true) {
+    const kk = scrubK();
+    if (kk === k) return;
+    stop();
+    const from = k;
+    k = kk;
+    const dur = animate && !reducedMotion() ? 250 : 0;
+    paint(dur);
+    if (dur && kk > from) dropColumns(d3.range(Math.max(from + 1, 0), kk + 1), dur);
+    announce(counterText(k));
+  }
+  let scrubRaf = 0;
+  window.addEventListener("scroll", () => {
+    if (scrubRaf) return;
+    scrubRaf = requestAnimationFrame(() => {
+      scrubRaf = 0;
+      if (steps && steps.current() === 2 && !reducedMotion()) scrub();
+    });
+  }, { passive: true });
 
   function replay() {
     stop();
@@ -468,6 +500,6 @@ export async function mountOpening(root, data) {
     lastSize = size;
     clearTimeout(rt); rt = setTimeout(render, 150);
   }).observe(root);
-  scrolly(scrollyEl, onStep);
+  steps = scrolly(scrollyEl, onStep);
   onMotionChange((red) => { if (red) { stop(); paint(0); } });
 }

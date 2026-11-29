@@ -43,7 +43,7 @@
   --sans: "Libre Franklin", "Helvetica Neue", Arial, sans-serif;
 
   /* layout */
-  --text-col: 640px;
+  --text-col: 720px;    /* article measure: body text and the header column */
   --chart-col: 1100px;
   --gutter: 16px;
 
@@ -71,8 +71,8 @@ body {
   background: var(--paper);
   color: var(--ink);
   font-family: var(--serif);
-  font-size: 20px;
-  line-height: 1.5;
+  font-size: 21px;
+  line-height: 1.55;
   overflow-x: hidden;
 }
 
@@ -119,7 +119,7 @@ h2 {
   align-items: center;
 }
 .byline b { color: var(--ink); font-weight: 700; }
-.prose p { font-size: 20px; line-height: 1.55; margin: 0 0 20px; }
+.prose p { font-size: 21px; line-height: 1.55; margin: 0 0 21px; }
 .prose p b { font-weight: 600; }
 
 .chart-title { font-family: var(--sans); font-size: 17px; font-weight: 700; margin: 0 0 4px; }
@@ -411,7 +411,7 @@ table.data th[aria-sort="descending"] button::after { content: " ▼"; font-size
    moves up under it. At the end the block sits at the bottom of the section, so the Opening starts right under it. */
 .title-screen { position: relative; box-sizing: border-box; height: 100vh; height: 100svh; margin: 0; background: var(--paper); z-index: 2; }
 .ts-head { position: absolute; top: 0; left: 0; right: 0; will-change: transform; }
-.ts-col { position: relative; width: min(1000px, 100% - 2 * var(--gutter)); margin: 0 auto; text-align: center; }
+.ts-col { position: relative; width: min(var(--text-col), 100% - 2 * var(--gutter)); margin: 0 auto; text-align: center; }
 .ts-title { font-family: var(--serif); font-weight: 700; font-size: clamp(72px, 6.3vw, 120px); line-height: 1.05; letter-spacing: -.01em; color: var(--ink); margin: 0; }
 .ts-sub { font-family: var(--serif); font-weight: 400; font-size: clamp(24px, 1.6vw, 30px); line-height: 1.35; color: var(--ink); margin: clamp(32px, 2.5vw, 48px) 0 0; }
 .ts-byline { font-family: var(--sans); font-size: 13px; line-height: 1.5; color: var(--ink); margin: 18px 0 0; opacity: 0; }
@@ -432,15 +432,26 @@ table.data th[aria-sort="descending"] button::after { content: " ▼"; font-size
 /* ---------------------------------------------------------------- Opening v2: one sticky screen */
 section.chapter.op-chapter { padding-top: 0; border-top: 0; }
 .op-scrolly { position: relative; }
+/* the Opening stage: one 1200 px unit (window − 80 px at most), a 380 px text card on the left and the graphic
+   (map about 800 px, squares under it) on the right, top-aligned, both held in place while the steps scroll by */
 .op-sticky {
   position: sticky; top: 0; height: 100vh; height: 100svh; box-sizing: border-box;
-  display: flex; flex-direction: column; align-items: center; padding: 20px var(--gutter) 10px; overflow: hidden;
+  width: min(1200px, 100% - 80px); margin-inline: auto;
+  display: flex; flex-direction: row; align-items: flex-start; justify-content: space-between; gap: 32px;
+  padding: 24px 0 12px; overflow: hidden;
 }
-.op-text { width: min(640px, 100%); flex: none; }
-.op-text p { font-size: 19px; line-height: 1.45; margin: 0 0 6px; transition: opacity var(--t-color) var(--ease), color var(--t-color) var(--ease); }
-.op-text p[data-state="future"] { opacity: 0; }
+/* same card as the other chapters' step cards; it builds the paragraph one sentence per step */
+.op-text {
+  width: 380px; flex: none; background: var(--paper); border: 1px solid var(--rule);
+  box-shadow: 0 2px 14px rgba(18, 26, 38, .10); padding: 18px 22px; font-size: 18px; line-height: 1.55;
+}
+.op-text p { font-size: inherit; line-height: inherit; margin: 0 0 10px; transition: color var(--t-color) var(--ease); }
+.op-text p:last-of-type, .op-text p:has(+ p[data-state="future"]) { margin-bottom: 0; }
+.op-text p[data-state="future"] { display: none; }
+.op-text p[data-state="current"] { color: var(--ink); animation: op-in var(--t-color) var(--ease); }
 .op-text p[data-state="past"] { color: var(--muted); }
-.op-graphic { width: min(760px, 100%); flex: 1 1 auto; min-height: 0; display: flex; flex-direction: column; align-items: center; margin-top: 6px; }
+@keyframes op-in { from { opacity: 0; } to { opacity: 1; } }
+.op-graphic { width: min(800px, 62vw); flex: 0 1 auto; align-self: stretch; min-width: 0; min-height: 0; display: flex; flex-direction: column; align-items: flex-start; }
 /* the graphic appears when step 1 reaches the trigger (400 ms fade) and leaves again above it; no fade under reduced motion */
 .op-graphic { transition: opacity 400ms var(--ease), visibility 0s; }
 .op-graphic[data-on="false"] { opacity: 0; visibility: hidden; transition: opacity 400ms var(--ease), visibility 0s 400ms; }
