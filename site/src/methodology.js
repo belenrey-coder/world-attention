@@ -8,13 +8,14 @@ const MAPS = "Borders from Natural Earth; overseas territories are shown separat
 const GAPS = "Google’s collection has gaps on a few days; those days are hatched and their counts are lower bounds.";
 
 export const METHODS = {
+  // Chart-specific only (docs/SPEC.md, "Methodology panel · Opening"); shared material is in How we made this.
   opening: [
-    `${SOURCE} Each country has one national list, refreshed every 10 minutes, so countries that appear in the same refresh tie. ${FEEDS}`,
-    "A country counts as soon as the topic appears on its trending list. The topic is merged: every spelling and language of Pope Francis (“papa francisco”, “ローマ教皇”, “mort du pape”…) counts as one. Of the 125 countries in the archive, 123 had him trending within 24 hours of the announcement.",
-    "“Searched as” lists up to three Pope titles that trended in that country at its first refresh, local-language titles first, then by searches. Titles appear as they trended in each country’s feed; many countries search world news in English. The archive stores titles in lower case.",
-    "We added 21 titles, most of them in local languages and found by hand in the same refreshes, to the Pope Francis event, together with the topics they belong to (which also hold “pope”, “папа римський” and “教宗” in a few countries), from 2 hours before the announcement to 24 hours after: Sweden “påve franciskus”; Russia “папа римский”; Portugal “papa”; the Netherlands “paus”, “paus overleden”; South Korea “교황”; Belgium “pape”, “paus”; Croatia “papa”; Vietnam “giáo hoàng francis”; Italy “papa francesco pasqua”; Austria “papst”; Japan “ローマ教皇”; Poland “papiez”, “папа римский”; Switzerland “papst”; Czechia “papež”; Latvia “папа римский”; Bosnia and Herzegovina “papa”; Israel “папа римский”; Moldova “papa de la roma”.",
-    "Times are UTC. Local time uses each country’s capital, on that date. In countries with several time zones the clock differed elsewhere; at 07:50 UTC it was 3:50 a.m. in Washington and 12:50 a.m. in Los Angeles.",
-    MAPS,
+    "<b>What a country joining means.</b> A country joins at the first 10-minute refresh in which any topic of the Pope Francis event appears on its national Trending Now list. Countries in the same refresh tie; we cannot order them within it. The event is moment 671190 plus the topics accepted as the same event, from 2 hours before to 24 hours after. 123 of the 125 countries joined within 24 hours (not Libya or Yemen): 22 at 07:50 UTC, 67 by 08:00, 114 by 08:50.",
+    "<b>Checked by hand for this chart.</b> The event group was reviewed topic by topic. A country-by-country check of what each feed showed found 21 local-language titles the automatic grouping had missed (e.g. Japan “ローマ教皇”, Spain “papa” at 07:50 with 500k searches); we added their 13 whole topics, the same rule as the other 59 shocks. Eleven countries moved earlier or joined, and the counts went from 20 / 63 / 109 / 120 to 22 / 67 / 114 / 123. We also checked “searched as” for all 123 countries and the local time of the 13 countries with several time zones.",
+    "<b>Time.</b> All times are UTC. The text says “just before 7:50 a.m.” because we have no sourced exact time for the announcement; 07:50 is the first refresh that shows it. Local time uses each country’s capital on that date (Washington, D.C. for the United States, Brasília for Brazil, Moscow for Russia); at 07:50 UTC it was 3:50 a.m. in Washington and 12:50 a.m. in Los Angeles.",
+    "<b>“Searched as.”</b> Up to three Pope titles that trended in that country at its first refresh, local-language titles first, then by searches. The archive does not record a feed’s order, so we do not claim which came first. Titles appear as they trended, in lower case; 33 of 123 countries had no local-language title, because many search world news in English.",
+    "<b>Why a map and squares.</b> The map answers where; the squares answer how many and how fast. One square per country, one column per refresh, so each column’s height is its count, read by length rather than by color (Cleveland & McGill, 1984). Map and squares are linked, so pointing at either highlights both (Becker & Cleveland, 1987); this also gives microstates such as Vatican City a target large enough to click. Darker means earlier, on the article’s scale palette.",
+    "<b>What this chart cannot show.</b> Each country counts once, whatever its population. A feed that refreshes less often may join later than its people did. Other local titles may still be missing from the event.",
   ],
   local: [
     `${SOURCE}`,
@@ -86,4 +87,6 @@ export const METHODS = {
 };
 
 /** The Methodology panel's HTML for a chart key. */
-export const methodologyHtml = (key) => (METHODS[key] || []).map((p) => `<p>${p}</p>`).join("");
+// every panel ends with a link to the closing section, which holds the shared material
+export const HOW_LINK = `<p class="m-how"><a href="#how-we-made-this">→ How we made this (data, topics, models, map, color, design and references)</a></p>`;
+export const methodologyHtml = (key) => (METHODS[key] || []).map((p) => `<p>${p}</p>`).join("") + HOW_LINK;

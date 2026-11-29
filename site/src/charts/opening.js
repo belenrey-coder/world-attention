@@ -1,10 +1,11 @@
-// Chapter 0 · Opening v2 (docs/SPEC.md, Chapter 0). One sticky stage, 1200 px: on the left a 380 px card that builds
-// the paragraph one sentence per step (earlier sentences muted); on the right an Equal Earth map (about 800 px) with
+// Chapter 0 · Opening v2 (docs/SPEC.md, Chapter 0). One sticky stage, 1400 px: on the left a 340 px card that builds
+// the paragraph one sentence per step (earlier sentences muted); on the right an Equal Earth map (up to 1000 px) with
 // one square per country under it, both shaded by the 10-minute refresh in which Pope Francis first trended (PuBu,
 // darkest = 07:50). The graphic is hidden until step 1 (400 ms fade in, empty). Steps: 07:50 (22) → 08:00 (67) →
 // 08:10–08:50 tied to the scroll position (each refresh over a fifth of step 3; scrolling back rewinds) to 114; after
-// the steps the "Later" countries fill (123 by the end of the day) and Replay the moment, the scrubber and Find your
-// country appear. Reduced motion: each step shows its end state.
+// the steps the "Later" countries fill (123 by the end of the day), the card's fourth sentence appears, and Replay the
+// moment, the scrubber and Find your country appear in one row under the graphic. Reduced motion: each step shows its
+// end state.
 import * as d3 from "d3";
 import { worldLand, bindTerritoryTips } from "../lib/world.js";
 import { scrolly } from "../lib/scrolly.js";
@@ -46,15 +47,16 @@ export async function mountOpening(root, data) {
     <div class="op-map"></div>
     <div class="op-squares"></div>
     <div class="op-after" data-on="false">
-      <div class="op-scrub">
+      <div class="op-controls">
         <button type="button" class="op-play">▶ Replay the moment</button>
         <div class="op-range-wrap">
           <label class="sr-only" for="op-range">Refresh</label>
           <input id="op-range" class="op-range" type="range" min="0" max="${LAST}" step="1" value="${LAST}">
           <div class="op-ticks" aria-hidden="true">${bins.map((b) => `<span>${b}</span>`).join("")}</div>
         </div>
+        <span class="op-search"></span>
       </div>
-      <div class="op-find"><span class="op-search"></span><p class="op-result" aria-live="polite"></p></div>
+      <p class="op-result" aria-live="polite"></p>
     </div>
   `);
   const counter = root.querySelector(".op-counter");
@@ -174,14 +176,14 @@ export async function mountOpening(root, data) {
   let labelPlacement = "";
 
   function render() {
-    const avail = root.clientWidth || 800;
+    const avail = root.clientWidth || 1000;
     phone = avail < 560;
-    const sqH = phone ? 112 : 168;
+    const sqH = phone ? 112 : 150;
     const fixed = counter.offsetHeight + after.offsetHeight + sqH + 12;
     const roomH = Math.max(140, root.clientHeight - fixed);
     projection.fitWidth(1000, fc);
     const ratio = path.bounds(fc)[1][1] / 1000;
-    const W = Math.floor(Math.min(800, avail, roomH / ratio));
+    const W = Math.floor(Math.min(1000, avail, roomH / ratio));
     projection.fitWidth(W, fc);
     let H = Math.ceil(path.bounds(fc)[1][1]) + 2;
     // Vatican City: first a two-line label ("Vatican / City", 11 px) south of Sicily; if that box would cover any
@@ -273,8 +275,17 @@ export async function mountOpening(root, data) {
       .text(`${total} by the end of the day`);
 
     items = trending.map((r) => ({ r, el: document.getElementById(`op-${r.iso2}`) }));
+    after.style.width = `${W}px`; // the controls row spans the map's width
     bindEvents();
     paint(0);
+    requestAnimationFrame(placeAfter);
+  }
+  // Show the data and Methodology sit directly under the controls row: pull them up over the empty bottom of the
+  // sticky stage (it is one screen tall), so they meet the controls once the stage stops being held in place
+  function placeAfter() {
+    const stage = root.parentElement;
+    const gap = stage.getBoundingClientRect().bottom - after.getBoundingClientRect().bottom;
+    afterEl.style.marginTop = `${-Math.max(0, Math.round(gap - 12))}px`;
   }
 
   // ------------------------------------------------------------------ painting
@@ -364,7 +375,7 @@ export async function mountOpening(root, data) {
   }
   // before step 1 the reader sees only the first paragraph; the graphic is hidden (it fades in over 400 ms at step 1)
   function setParas(i) {
-    const cur = Math.max(0, Math.min(i, 2));
+    const cur = Math.max(0, Math.min(i, 3));
     paras.forEach((p, j) => { p.dataset.state = j > cur ? "future" : j === cur ? "current" : "past"; });
   }
   function setGraphic(on) {

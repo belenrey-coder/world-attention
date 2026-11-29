@@ -6,7 +6,7 @@ Nov 26, 2026 · @Someone
 
 This is the build contract for the article: every chart, what readers see, what they can do, when things move, and how it degrades on phones, keyboards and reduced motion. The final boards on the design canvas are the visual reference; where a board and this doc disagree, this doc wins. Each chapter lists its data, its scroll steps, its interactions (trigger → behavior), its states, and its phone, keyboard and reduced-motion versions.
 
-**Story order (8 chapters):** Opening · Most searches stay home · Shocks · Appointments · Waves · Rituals · Closing · Your turn. Cut and not to be built: the Gemini twist, the bridge from Appointments to Shocks, "is it down?", and "weather tomorrow".
+**Story order (8 chapters):** Opening · Most searches stay home · Shocks · Appointments · Waves · Rituals · Closing · Your turn · How we made this. Cut and not to be built: the Gemini twist, the bridge from Appointments to Shocks, "is it down?", and "weather tomorrow".
 
 ## Global rules
 
@@ -60,7 +60,7 @@ The article opens on a quiet title screen, then tells the Pope Francis morning i
 | 1 | "Just before 7:50 a.m. Greenwich time on April 21, 2025, the Vatican announced that Pope Francis had died. When Google next refreshed its lists of what was trending, he was already on them in 22 countries." | The 22 countries of the 07:50 refresh fill (darkest PuBu); their column of 22 squares drops in | 700 ms |
 | 2 | "Ten minutes later it was 67." | The 08:00 countries fill; their squares drop in; counter 67 | 700 ms |
 | 3 | "Within the hour, 114." | The 08:10 to 08:50 refreshes fill in order; squares drop in column by column; counter 114 | 5 × 500 ms |
-| After the steps | All three paragraphs stay | The "Later" countries fill (up to 123 in 24 hours) with the note "123 by the end of the day"; then ▶ Replay the moment, Show the data and Methodology appear | 600 ms |
+| After the steps | Step 4 adds: "By the end of the day, 123 countries had searched for him." | The "Later" countries fill (up to 123 in 24 hours) with the note "123 by the end of the day"; then ▶ Replay the moment, Show the data and Methodology appear | 600 ms |
 
 **Replay the moment.** Reruns steps 1–3 on the graphic without scrolling (about 6 s); a scrubber lets readers stop at any refresh.
 
@@ -97,6 +97,24 @@ The article opens on a quiet title screen, then tells the Pope Francis morning i
 > This article is about them.
 
 **Keyboard.** Arrow keys move country by country in order of refresh; Enter pins the tooltip. **Reduced motion.** Steps cut to their filled state; Replay steps one refresh per press.
+
+### Methodology panel · Opening (chart-specific only)
+
+Shown under the Opening graphic, full stage width, two columns. Shared material (data, topics, models, map, color, design principles, biases, references) lives in How we made this; the panel ends with a link to it.
+
+**What a country joining means.** A country joins at the first 10-minute refresh in which any topic of the Pope Francis event appears on its national Trending Now list. Countries in the same refresh tie; we cannot order them within it. The event is moment 671190 plus the topics accepted as the same event, from 2 hours before to 24 hours after. 123 of the 125 countries joined within 24 hours (not Libya or Yemen): 22 at 07:50 UTC, 67 by 08:00, 114 by 08:50.
+
+**Checked by hand for this chart.** The event group was reviewed topic by topic. A country-by-country check of what each feed showed found 21 local-language titles the automatic grouping had missed (e.g. Japan "ローマ教皇", Spain "papa" at 07:50 with 500k searches); we added their 13 whole topics, the same rule as the other 59 shocks. Eleven countries moved earlier or joined, and the counts went from 20 / 63 / 109 / 120 to 22 / 67 / 114 / 123. We also checked "searched as" for all 123 countries and the local time of the 13 countries with several time zones.
+
+**Time.** All times are UTC. The text says "just before 7:50 a.m." because we have no sourced exact time for the announcement; 07:50 is the first refresh that shows it. Local time uses each country's capital on that date (Washington, D.C. for the United States, Brasília for Brazil, Moscow for Russia); at 07:50 UTC it was 3:50 a.m. in Washington and 12:50 a.m. in Los Angeles.
+
+**"Searched as."** Up to three Pope titles that trended in that country at its first refresh, local-language titles first, then by searches. The archive does not record a feed's order, so we do not claim which came first. Titles appear as they trended, in lower case; 33 of 123 countries had no local-language title, because many search world news in English.
+
+**Why a map and squares.** The map answers where; the squares answer how many and how fast. One square per country, one column per refresh, so each column's height is its count, read by length rather than by color (Cleveland & McGill, 1984). Map and squares are linked, so pointing at either highlights both (Becker & Cleveland, 1987); this also gives microstates such as Vatican City a target large enough to click. Darker means earlier, on the article's scale palette.
+
+**What this chart cannot show.** Each country counts once, whatever its population. A feed that refreshes less often may join later than its people did. Other local titles may still be missing from the event.
+
+→ How we made this (data, topics, models, map, color, design and references)
 
 ## Chapter 1 · Most searches never leave home
 
@@ -260,6 +278,34 @@ The reader explores alone: every hour of the 18 months on a map where countries 
 **States.** Loading frames: grey map with "Loading April 2025…". Empty card fields: "Almost everything it searched, it shared." **Keyboard.** Left and right arrows change the hour, Page Up and Page Down the day; Tab to the jump buttons and the country select. **Reduced motion.** Play steps one hour per press; no cross-fades.
 
 Pipeline fix still open: grouped local topics use the shared word as a label ("juarez: becas benito"); use the main member's full name.
+
+## How we made this (end of the article)
+
+A closing section after Your turn, in the 720 px text column, with short headed parts, a reference list, and a link back from every chart's Methodology panel. Items marked \[verify\] are filled by Claude Code from the pipeline code, DECISIONS.md and METHODOLOGY.md.
+
+**The data.** Google Trends "Trending Now" national feeds for 125 countries, archived every 10 minutes by GoogleTrendArchive (Hugging Face, revision 29ffe371). This snapshot covers Nov. 27, 2024, to May 17, 2026 (UTC); the archive has since been extended to Nov. 13, 2026, and we kept the snapshot so every hand check stays valid. Timestamps are stored in Berlin time and converted to UTC. Google's collection has gaps on some days (472 of 486 days are fully covered); gap days are hatched and their counts are lower bounds. Every count uses the national feeds; regional feeds are used only for the weather hour in the United States, Canada and Russia. Trending Now lists searches that rise sharply, not the most searched terms: it measures sudden attention, not volume.
+
+**From searches to topics.** The pipeline groups searches that mean the same thing across spellings and languages into topics \[verify: method and model\], about 683,000 in 18 months. On a hand-labelled validation sample the grouping had precision 0.970 and recall 0.642: what it merges is almost always right, but it misses about a third of variants, so the events we chart were reviewed by hand.
+
+**From topics to moments.** A global moment is a topic trending in 15 or more countries within one hour of the third country to start (so one early feed does not set the clock). Fifteen is our cutoff, about 12% of the countries; the raw distribution has no natural break, and the article's main findings hold at 10, 20 and 30. An event groups the topics that are the same story, from 2 hours before to 24 hours after; every charted event's group was accepted topic by topic by hand.
+
+**Four kinds of moments.** Appointments are global moments scheduled in advance (7,236 of 7,999; 98% of them sport). Shocks are non-sport global moments that were not scheduled: Claude, given only that moment's evidence (name, date, phrasings, related searches, Wikidata), labels each as scheduled or not with a confidence, and a moment is a shock at confidence 0.5 or more. The threshold was tuned on one hand-labelled sample and tested on a second; Belen labelled 100 random moments blind, and Claude's labels agreed with hers \[verify: agreement figures\]. Labelling rules: surprises inside scheduled events count as scheduled; health emergencies are never scheduled; a death in a conflict is politics or conflict; searching an alternative during an outage is part of the outage. Waves are topics that trended in 15 or more countries in 3 or more months; the 18 charted stories were checked by hand from 360 candidates (57% of a 40-topic sample were real recurring stories). Rituals are searches repeated on a clock or a calendar: weather ("today" searches only) and hand-checked holiday groups (about 90% precise).
+
+**What we checked by hand.** The 60 widest shocks and their types; every charted event group (including 21 Pope Francis titles added after a country-by-country check); the 18 waves and their notes; holiday groups; the validation samples for topic grouping and for scheduled vs. unscheduled; "searched as" titles and time zones in the Opening.
+
+**AI in this project.** Claude \[verify: model and version\] generated English topic names and translations (spot-checked by hand) and the scheduled-vs-unscheduled labels described above (validated against hand labels). Claude Code wrote the pipeline and this site under Belen's review; every decision is logged in the project's DECISIONS.md and design-rationale document. No number in the article comes from a model without a rule and a check behind it.
+
+**The maps.** Equal Earth projection (Šavrič, Patterson & Jenny, 2019): equal-area, so countries keep their true relative size, with a familiar world shape. We rejected Mercator, which inflates high latitudes and would give northern countries more visual weight than the data does, and Robinson, which is not equal-area. Borders from Natural Earth 1:50m; overseas territories are drawn separately and appear without data unless they have their own feed. Microstates are dots, and labels sit in open sea with leader lines so no country is covered (Kong & Agrawala, 2012).
+
+**Color.** Two schemes, one job each. Where color measures how many countries or how soon, it is ColorBrewer PuBu, a sequential palette whose lightness changes in one direction (Brewer, 1994; Harrower & Brewer, 2003): ordered data gets luminance, categories get hue (Munzner, 2014). Where color tells topics apart (shock types, wave groups, holidays, the two clocks), it is distinct steps of GnBu, always labelled directly. We compared about 30 alternatives on real charts: rainbow and contrasting palettes were rejected because they have no perceptual order and create false boundaries (Rogowitz & Treinish, 1998; Borland & Taylor, 2007); warm scales were rejected because they read as alarm (Lin et al., 2013); one hue per chapter was rejected because it labelled sections, not data. Both schemes stay distinguishable under common color-vision deficiencies (Machado, Oliveira & Fernandes, 2009) and in greyscale. Neutrals carry everything else (Stone, 2006; Tufte, 1990).
+
+**Design.** Each chapter moves from author-driven to reader-driven: scroll steps tell the story, then the controls unlock (the martini glass; Segel & Heer, 2010). Between steps nothing changes position, only emphasis, color or an axis (staged transitions; Heer & Robertson, 2007). Animation presents change and always ends on a static frame that can be studied (Robertson et al., 2008; Tversky, Morrison & Bétrancourt, 2002). Values are encoded by position and length wherever possible (Cleveland & McGill, 1984); the ridgeline in Waves shows shape over exact values (Wilke, 2019). Details appear on demand (Shneiderman, 1996), and every interaction serves a task: find, filter, compare, re-encode (Yi, Kang, Stasko & Jacko, 2007; Heer & Shneiderman, 2012). Readers guess before the answer in two places (Kim, Reinecke & Hullman, 2017) and can start from their own country (Hohman, Conlen, Heer & Chau, 2020). Every chart is a data table plus encodings, so the table is always one click away in Show the data. Motion respects reduced-motion settings (WCAG 2.2).
+
+**Biases and limits.** Every visualization, and every method, is biased. Each country counts once, whatever its population. Trending Now rewards sudden spikes, so football (a new search every match) may look more dominant than it is, and slow stories are undercounted. Feeds that refresh less often catch fewer short trends. Topic grouping misses variants; model labels can be wrong; the 15-country cutoff is ours; the 18 waves favor long-running stories. How a chart is framed shapes what readers conclude (Hullman & Diakopoulos, 2011), which is why each chart states what it cannot show.
+
+**Reproducibility.** Pipeline and site code: github.com/belenrey-coder/world-attention. Published data files are aggregated; private validation samples and review sheets are not published. The dataset revision is pinned, so the numbers can be rebuilt. Next step: rerun on the extended 24-month archive and test whether the four kinds hold.
+
+**References.** Becker & Cleveland (1987), Brushing scatterplots, *Technometrics*. · Borland & Taylor (2007), Rainbow color map (still) considered harmful, *IEEE CG&A*. · Brewer (1994), Color use guidelines for mapping and visualization. · Cleveland & McGill (1984), Graphical perception, *JASA*. · Harrower & Brewer (2003), ColorBrewer.org, *The Cartographic Journal*. · Heer & Robertson (2007), Animated transitions in statistical data graphics, *IEEE TVCG*. · Heer & Shneiderman (2012), Interactive dynamics for visual analysis, *CACM*. · Hohman, Conlen, Heer & Chau (2020), Communicating with interactive articles, *Distill*. · Hullman & Diakopoulos (2011), Visualization rhetoric, *IEEE TVCG*. · Kim, Reinecke & Hullman (2017), Explaining the gap: Visualizing one's predictions improves recall and comprehension of data, *CHI*. · Kong & Agrawala (2012), Graphical overlays, *IEEE TVCG*. · Lin, Fortuna, Kulkarni, Stone & Heer (2013), Selecting semantically-resonant colors for data visualization, *Computer Graphics Forum*. · Machado, Oliveira & Fernandes (2009), A physiologically-based model for simulation of color vision deficiency, *IEEE TVCG*. · Munzner (2014), *Visualization Analysis and Design*. · Robertson, Fernandez, Fisher, Lee & Stasko (2008), Effectiveness of animation in trend visualization, *IEEE TVCG*. · Rogowitz & Treinish (1998), Data visualization: The end of the rainbow, *IEEE Spectrum*. · Šavrič, Patterson & Jenny (2019), The Equal Earth map projection, *IJGIS*. · Segel & Heer (2010), Narrative visualization: Telling stories with data, *IEEE TVCG*. · Shneiderman (1996), The eyes have it. · Stone (2006), Choosing colors for data visualization. · Tufte (1990), *Envisioning Information*. · Tversky, Morrison & Bétrancourt (2002), Animation: Can it facilitate?, *IJHCS*. · W3C (2023), WCAG 2.2. · Wilke (2019), *Fundamentals of Data Visualization*. · Yi, Kang, Stasko & Jacko (2007), Toward a deeper understanding of the role of interaction in information visualization, *IEEE TVCG*.
 
 ## Build plan for Claude Code
 

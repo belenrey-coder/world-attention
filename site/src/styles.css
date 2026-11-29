@@ -432,17 +432,18 @@ table.data th[aria-sort="descending"] button::after { content: " ▼"; font-size
 /* ---------------------------------------------------------------- Opening v2: one sticky screen */
 section.chapter.op-chapter { padding-top: 0; border-top: 0; }
 .op-scrolly { position: relative; }
-/* the Opening stage: one 1200 px unit (window − 80 px at most), a 380 px text card on the left and the graphic
-   (map about 800 px, squares under it) on the right, top-aligned, both held in place while the steps scroll by */
+/* the Opening stage: one 1400 px unit (window − 80 px at most), a 340 px text card on the left and the graphic
+   (the map takes the rest, up to 1000 px; squares under it) on the right, top-aligned, both held in place while the
+   steps scroll by */
 .op-sticky {
   position: sticky; top: 0; height: 100vh; height: 100svh; box-sizing: border-box;
-  width: min(1200px, 100% - 80px); margin-inline: auto;
-  display: flex; flex-direction: row; align-items: flex-start; justify-content: space-between; gap: 32px;
+  width: min(1400px, 100% - 80px); margin-inline: auto;
+  display: flex; flex-direction: row; align-items: flex-start; gap: 40px;
   padding: 24px 0 12px; overflow: hidden;
 }
 /* same card as the other chapters' step cards; it builds the paragraph one sentence per step */
 .op-text {
-  width: 380px; flex: none; background: var(--paper); border: 1px solid var(--rule);
+  width: 340px; flex: none; background: var(--paper); border: 1px solid var(--rule);
   box-shadow: 0 2px 14px rgba(18, 26, 38, .10); padding: 18px 22px; font-size: 18px; line-height: 1.55;
 }
 .op-text p { font-size: inherit; line-height: inherit; margin: 0 0 10px; transition: color var(--t-color) var(--ease); }
@@ -451,7 +452,7 @@ section.chapter.op-chapter { padding-top: 0; border-top: 0; }
 .op-text p[data-state="current"] { color: var(--ink); animation: op-in var(--t-color) var(--ease); }
 .op-text p[data-state="past"] { color: var(--muted); }
 @keyframes op-in { from { opacity: 0; } to { opacity: 1; } }
-.op-graphic { width: min(800px, 62vw); flex: 0 1 auto; align-self: stretch; min-width: 0; min-height: 0; display: flex; flex-direction: column; align-items: flex-start; }
+.op-graphic { flex: 1 1 0; max-width: 1000px; align-self: stretch; min-width: 0; min-height: 0; display: flex; flex-direction: column; align-items: flex-start; }
 /* the graphic appears when step 1 reaches the trigger (400 ms fade) and leaves again above it; no fade under reduced motion */
 .op-graphic { transition: opacity 400ms var(--ease), visibility 0s; }
 .op-graphic[data-on="false"] { opacity: 0; visibility: hidden; transition: opacity 400ms var(--ease), visibility 0s 400ms; }
@@ -461,18 +462,26 @@ section.chapter.op-chapter { padding-top: 0; border-top: 0; }
 .op-squares { margin-top: 4px; }
 .op-after { align-self: stretch; transition: opacity var(--t-color) var(--ease); font-family: var(--sans); }
 .op-after[data-on="false"] { opacity: 0; visibility: hidden; }
-.op-scrub { display: grid; grid-template-columns: auto 1fr; gap: 12px; align-items: center; }
+/* Replay, scrubber and Find your country: one row under the graphic, as wide as the map */
+.op-controls { display: grid; grid-template-columns: auto 1fr auto; gap: 16px; align-items: center; }
+.op-controls .search input { width: 200px; }
 .op-play { white-space: nowrap; }
 .op-range-wrap { display: flex; flex-direction: column; }
 .op-range { width: 100%; height: 32px; accent-color: var(--ink); margin: 0; }
 .op-ticks { display: flex; justify-content: space-between; font-size: 10px; color: var(--muted); margin-top: -4px; }
-.op-find { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 14px; margin-top: 4px; }
-.op-result { flex: 1 1 260px; margin: 0; font-size: 13px; line-height: 1.4; min-height: 18px; }
+.op-result { margin: 4px 0 0; font-size: 13px; line-height: 1.4; min-height: 18px; }
+/* Show the data and Methodology: directly under the controls, left-aligned with the stage */
+.op-stage-w { width: min(1400px, 100% - 80px); margin-inline: auto; position: relative; }
+.op-stage-w .show-data { margin-top: 0; }
+/* the Opening's Methodology opens at the full stage width, in two columns */
+.op-stage-w .methodology { max-width: none; columns: 2; column-gap: 48px; font-size: 15px; line-height: 1.55; padding: 16px 20px; }
+.op-stage-w .methodology p { break-inside: avoid; }
+.methodology b { color: var(--ink); font-weight: 700; }
+.methodology a { color: var(--ink); }
 .op-steps { position: relative; margin-top: -100vh; margin-top: -100svh; pointer-events: none; }
 .op-steps .step { margin: 0; padding: 0; border: 0; background: none; box-shadow: none; opacity: 0; height: 90vh; pointer-events: none; }
 .op-steps .step:first-child { margin-top: 30vh; }
-.op-steps .step:last-child { height: 130vh; margin-bottom: 0; }
-#opening-after { margin-top: 8px; }
+.op-steps .step:last-child { height: 70vh; margin-bottom: 0; } /* short: Show the data meets the controls soon after step 4 */
 .op-closing { margin-top: 40px; }
 .op-closing ul.four { font-size: 20px; line-height: 1.55; margin: 0 0 20px; padding-left: 1.2em; }
 @media (max-width: 699px) {
@@ -485,3 +494,10 @@ section.chapter.op-chapter { padding-top: 0; border-top: 0; }
   .op-play { justify-self: start; }
   .op-closing ul.four { font-size: 18px; }
 }
+
+/* ---------------------------------------------------------------- How we made this (closing section, 720 px column) */
+section.how .prose p b { font-weight: 700; }
+section.how .how-h { font-family: var(--serif); font-size: 21px; font-weight: 700; margin: 32px 0 10px; }
+section.how .refs { font-size: 16px; line-height: 1.5; margin: 0; padding-left: 1.2em; color: var(--ink); }
+section.how .refs li { margin: 0 0 6px; }
+section.how a { color: var(--ink); }

@@ -1,4 +1,5 @@
 import { methodologyHtml } from "../methodology.js";
+import { reducedMotion } from "./a11y.js";
 // "Show the data": a toggle that reveals the plain HTML table behind a chart, sortable, with a CSV download built
 // in the browser from the same rows (no CSV file is published).
 
@@ -25,6 +26,11 @@ export function downloadCSV(filename, columns, rows, cell = (c, r) => (c.format 
  * extra: [{ label, onClick }] buttons shown next to "Download CSV".
  * methodology: a key of METHODS (src/methodology.js): adds a "Methodology" toggle beside "Show the data".
  */
+// an opened panel that starts below the bottom of the screen is scrolled up into view, so the click visibly does something
+function reveal(el) {
+  if (el.getBoundingClientRect().top > window.innerHeight - 120) el.scrollIntoView({ block: "nearest", behavior: reducedMotion() ? "auto" : "smooth" });
+}
+
 export function showTheData(container, { columns, rows, caption, filename, label = "Show the data", extra = [], methodology = null }) {
   const wrap = document.createElement("div");
   wrap.className = "show-data";
@@ -120,6 +126,7 @@ export function showTheData(container, { columns, rows, caption, filename, label
     toggle.setAttribute("aria-expanded", String(open));
     toggle.textContent = `${open ? "▾" : "▸"} ${label}`;
     if (open && !tbody.children.length) render();
+    if (open) reveal(tw);
   });
 
   dl.addEventListener("click", () => {
@@ -155,6 +162,7 @@ export function showTheData(container, { columns, rows, caption, filename, label
       mp.hidden = !mp.hidden;
       mt.setAttribute("aria-expanded", String(!mp.hidden));
       mt.textContent = `${mp.hidden ? "▸" : "▾"} Methodology`;
+      if (!mp.hidden) reveal(mp);
     });
     bar.appendChild(mt);
     parts.push(mp);
