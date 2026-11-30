@@ -4,8 +4,9 @@
 // darkest = 07:50). The graphic is hidden until step 1 (400 ms fade in, empty). Steps: 07:50 (22) → 08:00 (67) →
 // 08:10–08:50 tied to the scroll position (each refresh over a fifth of step 3; scrolling back rewinds) to 114; after
 // the steps the "Later" countries fill (123 by the end of the day), the card's fourth sentence appears, and Replay the
-// moment, the scrubber and Find your country appear in one row under the graphic. Reduced motion: each step shows its
-// end state.
+// moment + the scrubber, Find your country, and Show the data · Methodology appear in three rows under the squares
+// (space reserved from the start). Scroll: steps 1, 2 and 4 take 60vh each, step 3 100vh (20vh per refresh); the
+// finished stage is held through step 4's 60vh, then released. Reduced motion: each step shows its end state.
 import * as d3 from "d3";
 import { worldLand, bindTerritoryTips } from "../lib/world.js";
 import { scrolly } from "../lib/scrolly.js";
@@ -54,15 +55,14 @@ export async function mountOpening(root, data) {
           <input id="op-range" class="op-range" type="range" min="0" max="${LAST}" step="1" value="${LAST}">
           <div class="op-ticks" aria-hidden="true">${bins.map((b) => `<span>${b}</span>`).join("")}</div>
         </div>
-        <span class="op-search"></span>
       </div>
-      <p class="op-result" aria-live="polite"></p>
+      <div class="op-find"><span class="op-search"></span><p class="op-result" aria-live="polite"></p></div>
+      <div class="op-toggles"></div>
     </div>
-    <div class="op-reserve" aria-hidden="true"></div>
   `);
   const counter = root.querySelector(".op-counter");
   const after = root.querySelector(".op-after");
-  const reserve = root.querySelector(".op-reserve");
+  const togglesSlot = root.querySelector(".op-toggles");
   const range = root.querySelector(".op-range");
   const playBtn = root.querySelector(".op-play");
   const result = root.querySelector(".op-result");
@@ -185,7 +185,7 @@ export async function mountOpening(root, data) {
     const stage = root.parentElement;
     const cs = getComputedStyle(stage);
     const stageH = stage.clientHeight - parseFloat(cs.paddingTop) - parseFloat(cs.paddingBottom);
-    const fixed = counter.offsetHeight + after.offsetHeight + reserve.offsetHeight + sqH + 24;
+    const fixed = counter.offsetHeight + after.offsetHeight + sqH + 24;
     const roomH = Math.max(140, stageH - fixed);
     projection.fitWidth(1000, fc);
     const ratio = path.bounds(fc)[1][1] / 1000;
@@ -281,14 +281,14 @@ export async function mountOpening(root, data) {
       .text(`${total} by the end of the day`);
 
     items = trending.map((r) => ({ r, el: document.getElementById(`op-${r.iso2}`) }));
-    after.style.width = `${W}px`; // the controls row spans the map's width
+    after.style.width = `${W}px`; // the controls block spans the map's width
     bindEvents();
     paint(0);
     requestAnimationFrame(placeAfter);
   }
   // 24 px from the bottom of the map to the highest label over the squares; the card centered on the middle of the
-  // map + squares; Show the data and Methodology pulled up into the reserved row under the controls (the stage is one
-  // screen tall), so they sit there once the stage stops being held in place
+  // map + squares; the Show the data and Methodology panels (outside the stage) pulled up to start right under row 3
+  // of the controls once the stage stops being held in place
   function placeAfter() {
     const labelTop = d3.min(sqSvg.selectAll("text.cnt, text.later").nodes(), (n) => n.getBBox().y);
     sqWrap.style.marginTop = `${Math.round(23 - labelTop)}px`;
@@ -296,7 +296,7 @@ export async function mountOpening(root, data) {
     const sr = stage.getBoundingClientRect();
     const mid = (mapWrap.getBoundingClientRect().top + sqWrap.getBoundingClientRect().bottom) / 2;
     stage.style.setProperty("--op-card-shift", `${Math.round(mid - (sr.top + sr.height / 2))}px`);
-    afterEl.style.marginTop = `${-Math.max(0, Math.round(sr.bottom - reserve.getBoundingClientRect().top - 12))}px`;
+    afterEl.style.marginTop = `${-Math.max(0, Math.round(sr.bottom - togglesSlot.getBoundingClientRect().bottom))}px`;
   }
 
   // ------------------------------------------------------------------ painting
@@ -509,6 +509,16 @@ export async function mountOpening(root, data) {
     ],
     rows: trending,
   });
+  // row 3 of the controls: the real Show the data · Methodology buttons, moved into the stage; their panels stay in
+  // #opening-after, at the full stage width. Opening one while the stage is still held scrolls to where the stage is
+  // released (the screen looks the same there), so the panel opens directly under row 3.
+  const bar = afterEl.querySelector(".sd-toggles");
+  togglesSlot.appendChild(bar);
+  bar.addEventListener("click", (ev) => {
+    if (ev.target.closest("button")?.getAttribute("aria-expanded") !== "true") return;
+    const rest = scrollyEl.getBoundingClientRect().bottom - window.innerHeight;
+    if (rest > 1) window.scrollBy({ top: rest, behavior: reducedMotion() ? "auto" : "smooth" });
+  });
 
   // ------------------------------------------------------------------ start
   setParas(-1);
@@ -523,5 +533,39 @@ export async function mountOpening(root, data) {
     clearTimeout(rt); rt = setTimeout(render, 150);
   }).observe(root);
   steps = scrolly(scrollyEl, onStep);
+  fourKinds();
   onMotionChange((red) => { if (red) { stop(); paint(0); } });
+}
+
+// Closing text: the block is held in the middle of the screen while the four kinds arrive, one per 40vh of scrolling
+// (the first as the block settles, the closing line after the fourth), then it is held 40vh more and scrolls on.
+// Scrolling back takes them away again. Reduced motion: everything is shown at once and nothing is held (CSS).
+const FOUR_STEP = 0.4; // of the screen height
+function fourKinds() {
+  const wrap = document.getElementById("opening-four");
+  if (!wrap) return;
+  const block = wrap.querySelector(".op-closing");
+  const items = [...block.querySelectorAll("[data-on]")];
+  let top = 0;
+  function layout() {
+    const vh = window.innerHeight, h = block.offsetHeight;
+    top = Math.max(40, Math.round((vh - h) / 2));
+    block.style.top = `${top}px`;
+    wrap.style.height = `${h + Math.round((items.length) * FOUR_STEP * vh)}px`; // 4 kinds + closing line, then 40vh held
+    update();
+  }
+  function update() {
+    if (reducedMotion()) { items.forEach((el) => { el.dataset.on = "true"; }); return; }
+    const p = top - wrap.getBoundingClientRect().top; // scrolled since the block settled
+    const n = p < 0 ? 0 : Math.floor(p / (FOUR_STEP * window.innerHeight)) + 1;
+    items.forEach((el, i) => { el.dataset.on = String(i < n); });
+    wrap.dataset.shown = String(Math.min(n, items.length));
+  }
+  let raf = 0;
+  window.addEventListener("scroll", () => { if (!raf) raf = requestAnimationFrame(() => { raf = 0; update(); }); }, { passive: true });
+  let rt;
+  window.addEventListener("resize", () => { clearTimeout(rt); rt = setTimeout(layout, 150); });
+  onMotionChange(update);
+  layout();
+  if (document.fonts && document.fonts.ready) document.fonts.ready.then(layout);
 }

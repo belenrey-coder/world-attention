@@ -462,31 +462,51 @@ section.chapter.op-chapter { padding-top: 0; border-top: 0; }
 .op-counter { align-self: stretch; font-family: var(--sans); font-size: 14px; font-weight: 700; min-height: 20px; }
 .op-map svg, .op-squares svg { display: block; max-width: 100%; height: auto; }
 .op-squares { margin-top: 4px; } /* opening.js sets it so the squares' top label sits 24 px under the map */
-.op-reserve { height: 48px; flex: none; } /* where Show the data and Methodology land (12 px gap + 36 px row) */
 .op-after { align-self: stretch; transition: opacity var(--t-color) var(--ease); font-family: var(--sans); }
 .op-after[data-on="false"] { opacity: 0; visibility: hidden; }
-/* Replay, scrubber and Find your country: one row under the graphic, as wide as the map */
-.op-controls { display: grid; grid-template-columns: auto 1fr auto; gap: 16px; align-items: center; }
-.op-controls .search input { width: 200px; }
+/* the controls under the squares, in the map's column and as wide as the map: row 1 Replay + scrubber, row 2 Find
+   your country (under Replay) and its sentence, row 3 Show the data · Methodology. Their space is reserved from the
+   start (hidden until after step 4), so nothing moves when they appear. */
+.op-controls { display: grid; grid-template-columns: auto 1fr; gap: 16px; align-items: center; margin-top: 12px; }
+.op-find { display: flex; align-items: center; gap: 16px; margin-top: 10px; min-height: 36px; }
+.op-find .search input { width: 200px; }
+.op-find .op-result { flex: 1; margin: 0; }
+.op-toggles { margin-top: 10px; }
+.op-toggles .sd-toggles > button { min-height: 32px; }
 .op-play { white-space: nowrap; }
 .op-range-wrap { display: flex; flex-direction: column; }
 .op-range { width: 100%; height: 32px; accent-color: var(--ink); margin: 0; }
 .op-ticks { display: flex; justify-content: space-between; font-size: 10px; color: var(--muted); margin-top: -4px; }
-.op-result { margin: 4px 0 0; font-size: 13px; line-height: 1.4; min-height: 18px; }
+.op-result { font-size: 13px; line-height: 1.4; }
 /* Show the data and Methodology: directly under the controls, left-aligned with the stage */
 .op-stage-w { width: min(1400px, 100% - 80px); margin-inline: auto; position: relative; }
 .op-stage-w .show-data { margin-top: 0; }
+.op-stage-w .show-data > .table-wrap { margin-top: 8px; }
 /* the Opening's Methodology opens at the full stage width, in two columns */
 .op-stage-w .methodology { max-width: none; columns: 2; column-gap: 48px; font-size: 15px; line-height: 1.55; padding: 16px 20px; }
 .op-stage-w .methodology p { break-inside: avoid; }
 .methodology b { color: var(--ink); font-weight: 700; }
 .methodology a { color: var(--ink); }
 .op-steps { position: relative; margin-top: -100vh; margin-top: -100svh; pointer-events: none; }
-.op-steps .step { margin: 0; padding: 0; border: 0; background: none; box-shadow: none; opacity: 0; height: 90vh; pointer-events: none; }
-.op-steps .step:first-child { margin-top: 50vh; } /* step 1 fires as the stage reaches the top, so the block is centered */
-.op-steps .step:last-child { height: 70vh; margin-bottom: 0; } /* short: Show the data meets the controls soon after step 4 */
-.op-closing { margin-top: 40px; }
-.op-closing ul.four { font-size: 20px; line-height: 1.55; margin: 0 0 20px; padding-left: 1.2em; }
+/* scroll rhythm: each step fires when its top crosses the middle of the screen. Step 1 fires as the stage reaches the
+   top; steps 1 and 2 last 60vh; step 3 lasts 100vh (08:10 … 08:50, 20vh per refresh); step 4 lasts 60vh, and the
+   finished map and controls are held there until the stage is released (its last 50vh are the screen's lower half). */
+.op-steps .step { margin: 0; padding: 0; border: 0; background: none; box-shadow: none; opacity: 0; height: 60vh; pointer-events: none; }
+.op-steps .step:first-child { margin-top: 50vh; }
+.op-steps .step[data-step="2"] { height: 100vh; }
+.op-steps .step:last-child { height: 110vh; margin-bottom: 0; }
+/* closing text: the four kinds arrive one per 40vh of scrolling (fade + 8 px rise, 400 ms) while the block is held
+   in place, then stay together as a list; the closing line comes last. Reduced motion: all shown, nothing held. */
+.op-four { position: relative; margin-top: 40px; }
+.op-closing { position: sticky; }
+.op-closing ul.four { list-style: none; margin: 0 0 24px; padding: 0; }
+.op-closing ul.four li { font-size: 21px; line-height: 1.55; margin: 0 0 12px; }
+.four-k { font-family: var(--sans); font-weight: 800; font-size: 13px; letter-spacing: .06em; text-transform: uppercase; color: var(--ink); }
+.op-closing [data-on] { transition: opacity 400ms var(--ease), transform 400ms var(--ease); }
+.op-closing [data-on="false"] { opacity: 0; transform: translateY(8px); }
+:root[data-motion="reduced"] .op-closing [data-on] { opacity: 1; transform: none; transition: none; }
+:root[data-motion="reduced"] .op-four { height: auto !important; }
+:root[data-motion="reduced"] .op-closing { position: static; }
 @media (max-width: 699px) {
   .op-sticky { padding: 10px var(--gutter) 6px; }
   .op-text { background: var(--paper); border: 1px solid var(--rule); box-shadow: 0 2px 14px rgba(18, 26, 38, .10); padding: 10px 14px; box-sizing: border-box; }
@@ -495,7 +515,6 @@ section.chapter.op-chapter { padding-top: 0; border-top: 0; }
   .op-scrub { grid-template-columns: 1fr; gap: 2px; }
   .op-result { font-size: 12px; flex-basis: 100%; }
   .op-play { justify-self: start; }
-  .op-closing ul.four { font-size: 18px; }
 }
 
 /* ---------------------------------------------------------------- How we made this (closing section, 720 px column) */

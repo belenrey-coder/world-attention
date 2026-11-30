@@ -87,14 +87,16 @@ The article opens on a quiet title screen, then tells the Pope Francis morning i
 
 **Closing text of the chapter** (after the graphic):
 
-> Moments like this are rare. Reading 18 months of trending searches, from November 27, 2024, to May 17, 2026, we found that the world looks up together in four ways:
+> How often does the whole world search for the same thing? Less than you might think. In 18 months of trending searches, most topics never left the country where they started. The ones that traveled did so in one of four ways:
 >
-> - **Shocks:** news nobody saw coming
-> - **Appointments:** events everybody had in the calendar
-> - **Waves:** stories that keep coming back
-> - **Rituals:** small habits and ceremonies repeated every day or every year
+> - SHOCKS · news nobody saw coming, like the death of Pope Francis
+> - APPOINTMENTS · events everyone had on the calendar, like the Champions League final
+> - WAVES · stories that keep coming back, like Iran
+> - RITUALS · habits repeated every day or every year, like checking the weather each morning, or Christmas
 >
-> This article is about them.
+> The rest of this story is about those four.
+
+Format: the four labels in small caps sans (the chapter kicker style), definitions in the body serif, no bold. They appear one per scroll step, then stay together; the closing line appears last.
 
 **Keyboard.** Arrow keys move country by country in order of refresh; Enter pins the tooltip. **Reduced motion.** Steps cut to their filled state; Replay steps one refresh per press.
 
