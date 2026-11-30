@@ -34,7 +34,7 @@ import pyarrow.parquet as pq
 from unidecode import unidecode
 
 sys.path.insert(0, str(Path(__file__).parent))
-from common import DOCS, INTERIM, WINDOW_DAYS, WORK, save_json  # noqa: E402
+from common import DOCS, EMBED_MODEL, EMBED_REVISION, INTERIM, WINDOW_DAYS, WORK, save_json  # noqa: E402
 
 CHILD_MAX_REACH = 3
 PARENT_MIN_REACH = 3
@@ -114,7 +114,7 @@ def name_cos(a: list, b: list) -> np.ndarray:
     from sentence_transformers import SentenceTransformer
     names = sorted(set(a) | set(b))
     dev = "mps" if torch.backends.mps.is_available() else "cpu"
-    model = SentenceTransformer("intfloat/multilingual-e5-small", device=dev)
+    model = SentenceTransformer(EMBED_MODEL, revision=EMBED_REVISION, device=dev)
     v = model.encode([f"query: {n.lower()}" for n in names], batch_size=512, normalize_embeddings=True,
                      convert_to_numpy=True, show_progress_bar=False)
     ix = {n: i for i, n in enumerate(names)}

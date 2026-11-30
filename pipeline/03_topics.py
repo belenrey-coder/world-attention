@@ -32,6 +32,8 @@ sys.path.insert(0, str(Path(__file__).parent))
 from common import (  # noqa: E402
     CACHE,
     DOCS,
+    EMBED_MODEL,
+    EMBED_REVISION,
     GENERIC_DEGREE,
     IMPORTANT_TOP_PCT,
     INTERIM,
@@ -296,7 +298,7 @@ def stage_embed():
         print("embeddings already computed; skipping")
         return
     device = "mps" if torch.backends.mps.is_available() else "cpu"
-    model = SentenceTransformer("intfloat/multilingual-e5-small", device=device)
+    model = SentenceTransformer(EMBED_MODEL, revision=EMBED_REVISION, device=device)
     order = np.argsort([len(k) for k in keys])
     emb = np.zeros((len(keys), 384), dtype=np.float16)
     bs, t0 = 1024, time.time()

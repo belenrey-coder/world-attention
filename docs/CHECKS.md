@@ -280,6 +280,8 @@ night peaks share a UTC hour; 19:00 UTC collection excess in 47 feeds; unstable 
 
 single-country share depends on the definition
 
+_C6 rerun alone on 2026-11-30 against today's outputs (`topics.parquet`, `topic_meta.parquet`, `moments.parquet`: 3,456,593 national rows, 2,031,818 moments): every number below is unchanged. The non-sport tables count sport by Claude type (`sports_match`, `team`), not by the article's sport rule (`pipeline/sport.py`), so they are larger than the article's non-sport counts (827 at 15 countries within 60 min)._
+
 **Single-country topics** (headline: ~85%)
 
 | definition | share |

@@ -754,6 +754,13 @@ Sample 1 (`docs/shock_validation_sample.csv`, 100 moments) is now the **tuning**
   - the scheduled/unscheduled input of the moment kinds (`scheduled_final`);
   - in step 8, the death / outage / other split: hand death → death, hand outage → outage, anything else → other. The sub-kind comes from the hand type: disaster → disaster or accident, politics_conflict → politics or conflict, launch, viral_celebrity → viral or celebrity, markets, other.
 - **The rule alone** is kept as `is_shock_rule` (used for the estimate below).
+- **Hand-labelling rules** (recorded 2026-11-30, from the project's design-rationale document; the same five rules appear in the article's "How we made this", section 4). Hand labels followed these written rules:
+  1. a surprise inside a scheduled event is scheduled (an award winner, an in-match injury);
+  2. a health emergency is never scheduled;
+  3. transfers and announcements are unscheduled unless made on a deadline day;
+  4. a death in a conflict is politics or conflict;
+  5. searching for an alternative during an outage is part of the outage.
+  These rules guided the hand labels only; the Claude prompt (`09_validate_shocks.py`, `shock-v2`) asked only for scheduled or unscheduled and a confidence. Outages are identified separately by a keyword rule in the moment's own searches (`OUTAGE_RE`, `08_story_export.py`).
 - **Result:** all 180 hand labels apply to global moments. Shock moments are now 599; the rule alone gives 610.
 - `shocks.json` gets `verified` (true if hand-labelled unscheduled) and `kind_source` (hand label or rule).
 

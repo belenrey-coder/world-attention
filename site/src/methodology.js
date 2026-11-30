@@ -19,7 +19,7 @@ export const METHODS = {
   ],
   local: [
     `${SOURCE}`,
-    "A topic is every search Google’s feeds group under one subject, merged across languages by our pipeline (about 683,000 topics in 18 months). We count the countries whose national list ever had it trending: 1 country, 2 to 14, or 15 or more.",
+    "A topic is every search Google’s feeds group under one subject, merged across languages by our pipeline (about 683,000 topics in 18 months). We count the countries whose national list ever had it trending: 1 country, 2 to 14, or 15 or more. The share depends on what counts as a topic: 84.9% for merged topics (junk entries removed, as in this chart), 82.0% for unmerged search strings, and 50.1% when only topics that trended at least 3 times are counted, because many single-country topics are one-off spikes.",
     "The falling words are a fixed random sample of real searches from each pile (the most common phrasing of each topic, with an English translation when it differs), not one word per topic: pile heights follow the shares. Junk topics and hidden topics are left out, and every sampled topic trended at least 3 times. To protect private individuals, topics about people who trended in fewer than 15 countries are not shown.",
   ],
   shocks: [
@@ -88,5 +88,16 @@ export const METHODS = {
 
 /** The Methodology panel's HTML for a chart key. */
 // every panel ends with a link to the closing section, which holds the shared material
-export const HOW_LINK = `<p class="m-how"><a href="#how-we-made-this">→ How we made this (data, topics, models, map, color, design and references)</a></p>`;
-export const methodologyHtml = (key) => (METHODS[key] || []).map((p) => `<p>${p}</p>`).join("") + HOW_LINK;
+// the end of every panel: links that open "How we made this" at the closest part
+const HOW_PARTS = {
+  data: "Source and snapshot", topics: "From searches to topics", kinds: "Four kinds of moments", map: "The maps",
+  color: "Color", charts: "Why each chart", interaction: "Interactions",
+};
+const HOW_FOR = {
+  opening: ["topics", "map"], local: ["topics"], shocks: ["kinds"], appointments: ["kinds"], compare: ["kinds"],
+  iran: ["kinds"], speed: ["kinds"], ridge: ["kinds"], weathermap: ["kinds", "map"], usualday: ["kinds"],
+  holidays: ["kinds"], clocks: ["charts"], yourturn: ["data", "interaction"],
+};
+export const howLink = (key) => `<p class="m-how">→ How we made this: ${(HOW_FOR[key] || ["data"])
+  .map((k) => `<a href="#how-${k}">${HOW_PARTS[k]}</a>`).join(" · ")}</p>`;
+export const methodologyHtml = (key) => (METHODS[key] || []).map((p) => `<p>${p}</p>`).join("") + howLink(key);

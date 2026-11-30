@@ -3,6 +3,7 @@ import "./styles.css";
 import { motionSwitch } from "./lib/a11y.js";
 import { loadData } from "./lib/data.js";
 import { titleHeader } from "./lib/header.js";
+import { howWeMadeThis } from "./lib/how.js";
 import { mountOpening } from "./charts/opening.js";
 import { mountLocal } from "./charts/local.js";
 import { mountShocks } from "./charts/shocks.js";
@@ -14,6 +15,7 @@ import { mountYourTurn } from "./charts/yourturn.js";
 
 motionSwitch(document.getElementById("motion-switch"));
 titleHeader(document.getElementById("top"));
+howWeMadeThis();
 
 const chapters = [
   ["opening.json", "opening-chart", mountOpening],

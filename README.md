@@ -6,6 +6,8 @@ Source: *Google Trend Archive* (`aurman/GoogleTrendArchive` on Hugging Face). Th
 
 **Data version.** Everything here is built from one snapshot of the archive: Hugging Face revision `29ffe37172a0c9b73297493141789d9732eca09b` (file `googletrendarchive_preprocessed_170526.csv`, downloaded 2026-11-04), covering **2024-11-27 to 2026-05-17** (UTC days; the raw timestamps are Berlin wall-clock time, 2024-11-28 00:00 to 2026-05-17 12:20). The archive has since been extended to 2026-11-13; we keep this snapshot. Step 1 downloads that exact revision (`DATASET_REVISION` in `pipeline/common.py`).
 
+**Model versions.** Topics are grouped with the embedding model `intfloat/multilingual-e5-small` at revision `614241f622f53c4eeff9890bdc4f31cfecc418b3` (the only revision downloaded, 2026-11-04; `EMBED_MODEL` / `EMBED_REVISION` in `pipeline/common.py`, loaded by step 3 and the cross-language link). Labels, English names and translations come from Claude Haiku 5.5 (`claude-haiku-5-5`, `CLAUDE_MODEL`) through the Message Batches API.
+
 ## Setup
 
 ```bash

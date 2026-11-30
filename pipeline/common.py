@@ -19,6 +19,13 @@ SNAPSHOT_FIRST_DAY = "2024-11-27"   # first UTC day (first trend 2024-11-27 23:0
 SNAPSHOT_LAST_DAY = "2026-05-17"    # last UTC day (last trend 2026-05-17 10:20 UTC)
 # The archive has since been extended (to 2026-11-13); we keep this snapshot and do not re-download.
 
+# ---- model versions (pinned, Nov. 30, 2026) ----
+# the embedding model: the only revision ever downloaded (local Hugging Face cache, 2026-11-04); steps 3 and the
+# cross-language link load exactly this revision
+EMBED_MODEL = "intfloat/multilingual-e5-small"
+EMBED_REVISION = "614241f622f53c4eeff9890bdc4f31cfecc418b3"
+# the language model: CLAUDE_MODEL below (claude-haiku-5-5, Claude Haiku 5.5, through the Message Batches API)
+
 # ---- thresholds (all logged in docs/DECISIONS.md) ----
 WINDOW_DAYS = 2            # "3-day window": strings whose trend days are <= 2 days apart (days d, d+1, d+2)
 TYPO_RATIO = 92            # rapidfuzz fuzz.ratio >= 92 (normalized Indel similarity >= 0.92)

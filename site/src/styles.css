@@ -521,7 +521,15 @@ section.chapter.op-chapter { padding-top: 0; border-top: 0; }
 
 /* ---------------------------------------------------------------- How we made this (closing section, 720 px column) */
 section.how .prose p b { font-weight: 700; }
-section.how .how-h { font-family: var(--serif); font-size: 21px; font-weight: 700; margin: 32px 0 10px; }
+section.how .how-title { margin: 0; }
+.how-toggle { font-family: var(--sans); font-size: 16px; font-weight: 700; color: var(--ink); background: var(--paper);
+  border: 1px solid var(--rule); padding: 10px 16px; min-height: 44px; cursor: pointer; }
+.how-toggle:hover { border-color: var(--muted); }
+.how-body { margin-top: 24px; }
+section.how .how-h { font-family: var(--serif); font-size: 21px; font-weight: 700; margin: 36px 0 10px; scroll-margin-top: 24px; }
+section.how .how-body > .how-h:first-child { margin-top: 0; }
+section.how .how-body ul:not(.refs) { margin: 0 0 1em; padding-left: 1.2em; }
+section.how .how-body ul:not(.refs) li { margin: 0 0 8px; }
 section.how .refs { font-size: 16px; line-height: 1.5; margin: 0; padding-left: 1.2em; color: var(--ink); }
 section.how .refs li { margin: 0 0 6px; }
 section.how a { color: var(--ink); }
