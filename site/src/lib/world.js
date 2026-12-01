@@ -95,11 +95,26 @@ export function territoryNote(f, inArchive) {
 }
 
 /** Hover / click tooltips for territories without their own feed on a map's country paths. */
+// A territory under a resting cursor while a sticky map scrolls past is not a hover: no tooltip while the page is
+// scrolling (and for 250 ms after), and a scroll hides an unpinned one, so it never reads as a label on the map.
+let lastScroll = -1e9;
+let scrollBound = false;
 export function bindTerritoryTips(paths, tip, inArchive) {
+  if (!scrollBound) {
+    scrollBound = true;
+    window.addEventListener("scroll", () => { lastScroll = performance.now(); }, { passive: true });
+  }
+  const shown = new Set();
+  window.addEventListener("scroll", () => { if (!tip.pinned && shown.size) { tip.hide(); shown.clear(); } }, { passive: true });
+  const still = () => performance.now() - lastScroll > 250;
+  const show = (ev, f) => { tip.show(`<div class="tt-title">${territoryNote(f, inArchive)}</div>`, ev); shown.add(f.id); };
   paths.filter((f) => territoryNote(f, inArchive))
     .style("cursor", "default")
-    .on("pointerenter.terr", (ev, f) => { if (ev.pointerType !== "touch" && !tip.pinned) tip.show(`<div class="tt-title">${territoryNote(f, inArchive)}</div>`, ev); })
-    .on("pointermove.terr", (ev) => { if (ev.pointerType !== "touch") tip.move(ev); })
-    .on("pointerleave.terr", (ev) => { if (ev.pointerType !== "touch" && !tip.pinned) tip.hide(); })
+    .on("pointerenter.terr", (ev, f) => { if (ev.pointerType !== "touch" && !tip.pinned && still()) show(ev, f); })
+    .on("pointermove.terr", (ev, f) => {
+      if (ev.pointerType === "touch" || tip.pinned || !still()) return;
+      if (!shown.has(f.id)) show(ev, f); else tip.move(ev);
+    })
+    .on("pointerleave.terr", (ev, f) => { shown.delete(f.id); if (ev.pointerType !== "touch" && !tip.pinned) tip.hide(); })
     .on("click.terr", (ev, f) => { ev.stopPropagation(); tip.show(`<div class="tt-title">${territoryNote(f, inArchive)}</div>`, ev, ev.currentTarget); });
 }

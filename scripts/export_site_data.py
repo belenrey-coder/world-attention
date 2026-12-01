@@ -247,14 +247,18 @@ def build_opening():
     return titles
 
 
-# ---------------------------------------------------------------- Chapter 1: most searches never leave home
+# ---------------------------------------------------------------- Chapter 1: most searches stay local
 LOCAL_SAMPLE = {"1": 300, "2-14": 70, "15+": 16}        # words per pile (phones show the first 150 / 40 / 16)
-LOCAL_NAMED = {"1": ["clima mendoza", "journal de quebec"], "2-14": ["Viaplay", "Fajr (dawn prayer)"],
-               "15+": ["Q450675", "Real Madrid CF"]}
+LOCAL_NAMED = {"1": ["final jeopardy today", "calendário bolsa família 2025"], "2-14": ["EuroMillions", "NCIS"],
+               "15+": ["Q115564437", "Formula One"]}  # ChatGPT by id (several topics share that name)
 LOCAL_SEED = 7
-LOCAL_NAMED_NOTE = {"clima mendoza": "weather in one Argentine city", "journal de quebec": "a Canadian newspaper",
-                    "Viaplay": "a streaming service", "Fajr (dawn prayer)": "the time of the dawn prayer",
-                    "Q450675": "the Pope, over 18 months", "Real Madrid CF": "the football club"}
+# shown only in the pile labels (never as falling words): display name and a short description
+LOCAL_NAMED_LABEL = {"final jeopardy today": "Jeopardy!", "calendário bolsa família 2025": "Bolsa Família",
+                     "EuroMillions": "EuroMillions", "NCIS": "NCIS", "Q115564437": "ChatGPT", "Formula One": "Formula One"}
+LOCAL_NAMED_NOTE = {"final jeopardy today": "the American TV quiz show",
+                    "calendário bolsa família 2025": "Brazil's family-allowance payment dates",
+                    "EuroMillions": "a lottery played across Europe", "NCIS": "the American TV series",
+                    "Q115564437": "the AI chatbot, over 18 months", "Formula One": "the motor-racing series"}
 
 
 def _pipeline_visibility(t, meta):
@@ -300,8 +304,11 @@ def build_local():
         # named examples by topic id or by Claude's name
         named = [x if x in reach.index else by_name.get(x.lower()) for x in LOCAL_NAMED[g_]]
         named = [x for x in named if x is not None]
-        note_of = dict(zip(named, [LOCAL_NAMED_NOTE[k_] for k_ in LOCAL_NAMED[g_]
-                                   if (k_ if k_ in reach.index else by_name.get(k_.lower())) is not None]))
+        keys = [k_ for k_ in LOCAL_NAMED[g_] if (k_ if k_ in reach.index else by_name.get(k_.lower())) is not None]
+        assert len(keys) == len(LOCAL_NAMED[g_]), (g_, LOCAL_NAMED[g_])
+        note_of = dict(zip(named, [LOCAL_NAMED_NOTE[k_] for k_ in keys]))
+        label_of = dict(zip(named, [LOCAL_NAMED_LABEL[k_] for k_ in keys]))
+        assert all(grp[x] == g_ for x in named), (g_, named)  # each example is really in its pile
         pick = named + rng.sample([x for x in pool if x not in named], k - len(named))
         sub = t[t.topic_id.isin(pick)]
         top_q = sub.assign(q=sub.query_raw.astype(str).str.strip().str.lower()).groupby("topic_id").q \
@@ -315,7 +322,7 @@ def build_local():
             words.append({"text": q, "translation": en if fold(en) != fold(top_q[x]) else None, "pile": g_,
                           "countries": int(reach[x]),
                           "country_names": [names.get(c, c) for c in ccs[x]][:12],
-                          "named": x in named, "note": note_of.get(x)})
+                          "named": x in named, "label": label_of.get(x), "note": note_of.get(x)})
     piles = [{"group": g_, "label": {"1": "never left one country", "2-14": "reached 2 to 14 countries",
                                      "15+": "reached 15 or more"}[g_],
               "topics": groups[g_]["topics"], "share": groups[g_]["topic_share"]} for g_ in ("1", "2-14", "15+")]
@@ -323,7 +330,7 @@ def build_local():
         "note": "Topics by the number of countries whose national feed ever had them trending (Nov. 2024 to May "
                 "2026). words = a fixed random sample of real searches per pile (the most common phrasing of each "
                 "topic, with Claude's English name as translation when it differs), plus two named examples per "
-                "pile. Hidden topics, junk topics and people reaching fewer than 15 countries are left out; each "
+                "pile (shown only in the pile labels). Hidden topics, junk topics and people reaching fewer than 15 countries are left out; each "
                 "sampled topic trended at least 3 times. Not one word per topic: piles are scaled by share.",
         "total_topics": int(sum(p_["topics"] for p_ in piles)), "piles": piles,
         "takeaway": f"{piles[0]['share']:.1%} of trending topics never left one country.",

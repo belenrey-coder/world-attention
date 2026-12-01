@@ -146,28 +146,40 @@ export function showTheData(container, { columns, rows, caption, filename, label
   bar.className = "sd-toggles";
   bar.appendChild(toggle);
   const parts = [bar, tw, actions];
-  if (methodology) {
-    const mid = `${id}-m`;
-    const mt = document.createElement("button");
-    mt.type = "button";
-    mt.setAttribute("aria-expanded", "false");
-    mt.setAttribute("aria-controls", mid);
-    mt.textContent = "▸ Methodology";
-    const mp = document.createElement("div");
-    mp.className = "methodology";
-    mp.id = mid;
-    mp.hidden = true;
-    mp.innerHTML = methodologyHtml(methodology);
-    mt.addEventListener("click", () => {
-      mp.hidden = !mp.hidden;
-      mt.setAttribute("aria-expanded", String(!mp.hidden));
-      mt.textContent = `${mp.hidden ? "▸" : "▾"} Methodology`;
-      if (!mp.hidden) reveal(mp);
-    });
-    bar.appendChild(mt);
-    parts.push(mp);
-  }
+  if (methodology) parts.push(methodologyPanel(methodology, bar, `${id}-m`));
   wrap.append(...parts);
   container.appendChild(wrap);
   return { update(newRows) { data = newRows.slice(); if (tbody.children.length) render(); } };
+}
+
+// the Methodology button (appended to `bar`) and its panel (returned, hidden until the button is pressed)
+function methodologyPanel(key, bar, mid) {
+  const mt = document.createElement("button");
+  mt.type = "button";
+  mt.setAttribute("aria-expanded", "false");
+  mt.setAttribute("aria-controls", mid);
+  mt.textContent = "▸ Methodology";
+  const mp = document.createElement("div");
+  mp.className = "methodology";
+  mp.id = mid;
+  mp.hidden = true;
+  mp.innerHTML = methodologyHtml(key);
+  mt.addEventListener("click", () => {
+    mp.hidden = !mp.hidden;
+    mt.setAttribute("aria-expanded", String(!mp.hidden));
+    mt.textContent = `${mp.hidden ? "▸" : "▾"} Methodology`;
+    if (!mp.hidden) reveal(mp);
+  });
+  bar.appendChild(mt);
+  return mp;
+}
+
+/** A Methodology toggle alone (no Show the data): the button goes into `bar` (default: a new .sd-toggles row in
+ * `container`), the panel at the end of `container`. */
+export function methodologyToggle(container, key, bar = null) {
+  if (!bar) { bar = document.createElement("div"); container.appendChild(bar); }
+  bar.classList.add("sd-toggles");
+  const mp = methodologyPanel(key, bar, `m-${key}-${Math.random().toString(36).slice(2, 6)}`);
+  container.appendChild(mp);
+  return mp;
 }

@@ -1,16 +1,19 @@
-// Chapter 1 · Most searches never leave home (docs/SPEC.md, Chapter 1).
+// Chapter 1 · Most searches stay local (docs/SPEC.md, Chapter 1).
 // Guess first; then real searches rain down (step 1) and settle into three piles whose heights are proportional
 // to the share of topics that reached 1, 2 to 14, or 15+ countries (step 2).
 import * as d3 from "d3";
 import { scrolly } from "../lib/scrolly.js";
 import { createTooltip } from "../lib/tooltip.js";
-import { showTheData, downloadCSV } from "../lib/table.js";
-import { searchBox } from "../lib/search.js";
+import { methodologyToggle } from "../lib/table.js";
 import { ms, reducedMotion, onMotionChange, onEscape } from "../lib/a11y.js";
 import { pubu, neutral } from "../lib/colors.js";
 
 const FONT = 10;
 const LINE = 13;
+const RAIN_ROW = 20;   // rain rows: at least this far apart (font 10 px)
+const RAIN_GAP = 18;   // smallest horizontal gap between two falling words
+const RAIN_FALL = 140; // every word falls the same distance
+const RAIN_MS = 2000;  // the rain's delay bands, bottom row first
 
 export function mountLocal(root, data) {
   const P = pubu();
@@ -28,7 +31,7 @@ export function mountLocal(root, data) {
   const guessEl = document.getElementById("local-guess");
   guessEl.innerHTML = `
     <div class="guess">
-      <p class="chart-title" id="lg-q">What share of trending topics never left one country?</p>
+      <p class="chart-title" id="lg-q">What share of trending topics do you think never left their own country?</p>
       <div class="controls">
         <input type="range" id="lg-range" min="0" max="100" step="1" value="50" aria-labelledby="lg-q" aria-valuetext="50%">
         <output for="lg-range" class="lg-val">50%</output>
@@ -67,10 +70,8 @@ export function mountLocal(root, data) {
       svg.append("text").attr("x", x(guess / 100)).attr("y", 50).attr("text-anchor", "middle").attr("font-size", 12)
         .attr("fill", N.muted).text(`your guess: ${guess}%`);
     }
-    const diff = guess == null ? "" : Math.abs(guess / 100 - answer) < 0.05 ? " You were close."
-      : guess / 100 < answer ? " You guessed lower: local is the rule, not the exception." : "";
     guessEl.querySelector(".lg-text").textContent =
-      `${fmtPct(answer)} of the ${data.total_topics.toLocaleString("en-US")} topics never left one country.${diff}`;
+      `${guess != null ? `You guessed ${guess}%. ` : ""}The answer is ${fmtPct(answer)}.`;
   }
   guessEl.querySelector(".lg-submit").addEventListener("click", () => reveal(+gRange.value));
   guessEl.querySelector(".lg-skip").addEventListener("click", () => reveal(null));
@@ -85,7 +86,6 @@ export function mountLocal(root, data) {
   const tip = createTooltip(root);
 
   let stage = -1; // -1 empty, 0 rain, 1 settled
-  let found = null;
   let focusWord = null;
   let laid = [];
 
@@ -111,7 +111,7 @@ export function mountLocal(root, data) {
       const top = yBase - hs[i];
       boxes.push({ p, x0, top, yBase, w: colW, h: hs[i] });
       // flow words line by line from the bottom of the pile up
-      const list = words.filter((w) => w.pile === p.group).sort((a, b) => (b.named - a.named));
+      const list = words.filter((w) => w.pile === p.group && !w.named);
       let line = 0, cx = 0;
       for (const w of list) {
         const tw = ctx.measureText(w.text).width;
@@ -123,7 +123,37 @@ export function mountLocal(root, data) {
       }
       H = Math.max(H, yBase + 8);
     });
+    rainSpots(out, W, H, ctx);
     return { W, H, boxes, words: out, phone };
+  }
+  // Rain: every word gets its own spot, so no two words ever overlap, standing or falling. Words are packed into
+  // rows (at least RAIN_ROW apart) with random gaps and a small vertical jitter; each falls the same distance on the
+  // same easing, and rows fall from the bottom up in delay bands that do not overlap, so a word is always above
+  // every word of the row below it. The random gaps spread each row over the full width.
+  function rainSpots(list, W, H, ctx) {
+    const rnd = d3.randomLcg(42);
+    const rows = Math.max(1, Math.floor((H - 24) / RAIN_ROW));
+    const order = d3.shuffle(list.slice(), rnd);
+    order.forEach((d) => { d.tw = ctx.measureText(d.w.text).width; });
+    const perRow = Math.max(1, Math.ceil(order.length / rows));
+    const used = Math.min(rows, Math.ceil(order.length / perRow));
+    const pitch = (H - 24) / used;
+    let i = 0;
+    for (let r = 0; r < used; r++) {
+      const row = order.slice(i, i + perRow); i += perRow;
+      const free = Math.max(0, W - d3.sum(row, (d) => d.tw) - RAIN_GAP * (row.length - 1));
+      const shares = row.map(() => 0.4 + rnd()).concat([0.4 + rnd()]); // free width: one share before each word, one at the end
+      const sum = d3.sum(shares);
+      let x = 0;
+      row.forEach((d, j) => {
+        x += (shares[j] / sum) * free;
+        d.rx = x; x += d.tw + RAIN_GAP;
+        d.ry = 18 + (r + 0.5) * pitch + (rnd() - 0.5) * Math.max(0, pitch - LINE);
+        d.row = r;
+      });
+    }
+    const band = RAIN_MS / used;
+    list.forEach((d) => { d.delay = (used - 1 - d.row) * band + rnd() * band * 0.9; });
   }
   function subsetForPhone(all) {
     const cap = { "1": 150, "2-14": 40, "15+": 16 };
@@ -136,9 +166,6 @@ export function mountLocal(root, data) {
     L = layout();
     svg.attr("viewBox", `0 0 ${L.W} ${L.H}`).attr("width", L.W).attr("height", L.H);
     laid = L.words;
-    // rain positions: scattered over the area (deterministic per word)
-    const rnd = d3.randomLcg(42);
-    laid.forEach((d) => { d.rx = rnd() * (L.W - 80); d.ry = 20 + rnd() * (L.H - 40); d.delay = rnd() * 1800; });
 
     // labels per pile
     gLabels.selectAll("g.pl").data(L.boxes).join((en) => {
@@ -156,8 +183,8 @@ export function mountLocal(root, data) {
       const named = data.words.filter((w) => w.pile === b.p.group && w.named);
       g.select(".rule").attr("x1", b.x0).attr("x2", b.x0 + Math.min(b.w, 220)).attr("y1", y).attr("y2", y)
         .attr("stroke", col).attr("stroke-width", 3);
-      g.select(".num").attr("x", b.x0).attr("y", y + (L.phone ? 34 : 50)).attr("font-family", "'Source Serif 4', Georgia, serif")
-        .attr("font-size", L.phone ? 32 : 50).attr("font-weight", 600).attr("fill", col).text(fmtPct(b.p.share));
+      g.select(".num").attr("x", b.x0).attr("y", y + (L.phone ? 34 : 50)).style("font-family", "var(--serif)")
+        .attr("font-size", L.phone ? 32 : 50).style("font-weight", 700).attr("fill", col).text(fmtPct(b.p.share));
       g.select(".lab").attr("x", b.x0).attr("y", y + (L.phone ? 52 : 72)).attr("font-size", 13).attr("font-weight", 700)
         .attr("fill", N.ink).text(b.p.label);
       g.select(".cnt").attr("x", b.x0).attr("y", y + (L.phone ? 66 : 87)).attr("font-size", 12).attr("fill", N.muted)
@@ -169,7 +196,7 @@ export function mountLocal(root, data) {
         const y0 = y + (L.phone ? 82 : 106) + j * 30;
         const where = b.p.group === "1" ? (w.country_names[0] || "") : `${w.countries} countries`;
         g.select(`.exn${j}`).attr("x", b.x0).attr("y", y0).attr("font-size", 12).attr("fill", N.ink)
-          .html(`<tspan font-weight="700">${esc(w.translation || w.text)}</tspan><tspan fill="${N.muted}"> · ${esc(where)}</tspan>`);
+          .html(`<tspan font-weight="700">${esc(w.label || w.translation || w.text)}</tspan><tspan fill="${N.muted}"> · ${esc(where)}</tspan>`);
         g.select(`.exd${j}`).attr("x", b.x0).attr("y", y0 + 14).attr("font-size", 12).attr("fill", N.muted)
           .text(L.phone ? "" : w.note || "");
       });
@@ -185,30 +212,22 @@ export function mountLocal(root, data) {
   }
   const esc = (s) => String(s).replace(/[&<>]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;" }[c]));
 
-  function wordFill(d) {
-    if (found) return d.w === found ? P[5] : WORD;
-    if (stage >= 1 && d.w.named) return PILE_COLOR[d.w.pile];
-    return WORD;
-  }
-  function wordOpacity(d) {
-    if (stage < 0) return 0;
-    if (found) return d.w === found ? 1 : 0.3;
-    return 1;
-  }
+  const wordFill = () => WORD; // every pile word the same grey; the examples are only in the labels
+  const wordOpacity = () => (stage < 0 ? 0 : 1);
   function applyStage(dur) {
     const words = gWords.selectAll("text.w");
     if (stage <= 0) {
       gLabels.transition().duration(dur ? ms(300) : 0).attr("opacity", 0);
     }
     if (stage < 0) {
-      words.interrupt().attr("x", (d) => d.rx).attr("y", -20).attr("opacity", 0);
+      words.interrupt().attr("x", (d) => d.rx).attr("y", (d) => d.ry - RAIN_FALL).attr("opacity", 0);
       return;
     }
     if (stage === 0) {
       words.interrupt();
       if (dur && !reducedMotion()) {
-        words.attr("x", (d) => d.rx).attr("y", -20).attr("opacity", 0)
-          .transition().delay((d) => d.delay).duration(1200).ease(d3.easeQuadIn)
+        words.attr("x", (d) => d.rx).attr("y", (d) => d.ry - RAIN_FALL).attr("opacity", 0)
+          .transition().delay((d) => d.delay).duration(1000).ease(d3.easeQuadOut)
           .attr("y", (d) => d.ry).attr("opacity", 1);
       } else {
         words.attr("x", (d) => d.rx).attr("y", (d) => d.ry).attr("opacity", 1);
@@ -272,47 +291,24 @@ export function mountLocal(root, data) {
   }
   onEscape(() => { focusWord = null; recolor(); });
 
-  // ------------------------------------------------------------------ after the chart: replay, find, data
-  after.innerHTML = `<div class="controls lp-controls"><button type="button" class="lp-replay">↻ Replay the rain</button><span class="lp-search"></span></div><p class="result lp-result" aria-live="polite"></p>
-    <p class="source">Source: GoogleTrendArchive, national Trending Now feeds, Nov. 27, 2024 to May 17, 2026. A topic merges every spelling and language of the same thing; a country counts once. Words are a random sample of real searches from each group (at least 3 trends each; hidden topics and people reaching fewer than 15 countries left out), not one per topic. Pile heights are proportional to share (${piles.map((p) => (p.share * 100).toFixed(1)).join(" : ")}); the smallest is drawn one line tall. As of ${data.as_of}.</p>`;
+  // ------------------------------------------------------------------ after the chart: Replay · Methodology
+  // one row aligned with the piles (the graphic column); the Methodology panel opens at the full stage width
+  after.classList.add("lp-after");
+  after.innerHTML = `<div class="lp-controls"><button type="button" class="lp-replay">↻ Replay the rain</button></div>`;
+  const ctlRow = after.querySelector(".lp-controls");
   const replay = after.querySelector(".lp-replay");
   replay.hidden = true;
   replay.addEventListener("click", () => {
     stage = 0; applyStage(1);
-    setTimeout(() => { stage = 1; applyStage(1); }, 3200);
+    setTimeout(() => { stage = 1; applyStage(1); }, RAIN_MS + 1200);
   });
-  const result = after.querySelector(".lp-result");
-  searchBox(after.querySelector(".lp-search"), {
-    label: "Find a topic", placeholder: "Find a topic",
-    items: data.words.map((w, i) => ({ id: i, name: w.translation ? `${w.text} (${w.translation})` : w.text, w })),
-    onPick: (it) => {
-      found = it.w;
-      if (stage < 1) { stage = 1; applyStage(0); }
-      recolor();
-      const shown = laid.some((d) => d.w === found);
-      result.textContent = `“${found.text}” is in the pile that ${pileName(found.pile)}: ${found.countries === 1 ? `1 country (${found.country_names[0]})` : `${found.countries} countries`}.${shown ? "" : " (Not drawn on this screen size.)"}`;
-    },
-    onNoMatch: () => { found = null; recolor(); result.textContent = "Not in our sample; try another word."; },
-  });
-  showTheData(after, {
-    methodology: "local",
-    caption: `Trending topics by how many countries they reached, Nov. 2024 to May 2026 (${data.total_topics.toLocaleString("en-US")} topics)`,
-    filename: "topics-by-countries-reached",
-    columns: [
-      { key: "label", label: "Group" },
-      { key: "topics", label: "Topics", num: true, format: (v) => v.toLocaleString("en-US") },
-      { key: "share", label: "Share", num: true, format: (v) => fmtPct(v) },
-    ],
-    rows: piles,
-    extra: [{
-      label: "Download the sampled searches",
-      onClick: () => downloadCSV("sampled-searches", [
-        { key: "text", label: "Search" }, { key: "translation", label: "English" },
-        { key: "pile", label: "Countries group" }, { key: "countries", label: "Countries" },
-        { key: "country_names", label: "Country names", format: (v) => v.join("; ") },
-      ], data.words),
-    }],
-  });
+  methodologyToggle(after, "local", ctlRow);
+  const indent = () => {
+    const g = scrollyEl.querySelector(".graphic").getBoundingClientRect().left - after.getBoundingClientRect().left;
+    after.style.setProperty("--lp-indent", `${Math.max(0, Math.round(g))}px`);
+  };
+  new ResizeObserver(indent).observe(scrollyEl);
+  indent();
 
   // ------------------------------------------------------------------ steps
   render();

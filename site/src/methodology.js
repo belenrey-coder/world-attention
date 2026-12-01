@@ -19,8 +19,9 @@ export const METHODS = {
   ],
   local: [
     `${SOURCE}`,
-    "A topic is every search Google’s feeds group under one subject, merged across languages by our pipeline (about 683,000 topics in 18 months). We count the countries whose national list ever had it trending: 1 country, 2 to 14, or 15 or more. The share depends on what counts as a topic: 84.9% for merged topics (junk entries removed, as in this chart), 82.0% for unmerged search strings, and 50.1% when only topics that trended at least 3 times are counted, because many single-country topics are one-off spikes.",
-    "The falling words are a fixed random sample of real searches from each pile (the most common phrasing of each topic, with an English translation when it differs), not one word per topic: pile heights follow the shares. Junk topics and hidden topics are left out, and every sampled topic trended at least 3 times. To protect private individuals, topics about people who trended in fewer than 15 countries are not shown.",
+    "<b>What a topic is.</b> A topic is every search Google’s feeds group under one subject, merged across languages by our pipeline, so every spelling and language of the same thing counts once (683,397 topics in 18 months). Each topic is counted by the countries whose national list ever had it trending, a country counting once: 1 country, 2 to 14, or 15 or more. The share depends on what counts as a topic: 84.9% for merged topics (junk entries removed, as in this chart), 82.0% for unmerged search strings, and 50.1% when only topics that trended at least 3 times are counted, because many single-country topics are one-off spikes.",
+    "<b>The falling words.</b> A fixed random sample of real searches from each group (the most common phrasing of each topic, with an English translation when it differs), not one word per topic. Every sampled topic trended at least 3 times; junk topics and hidden topics are left out, and so are people who trended in fewer than 15 countries, to protect private individuals. The two examples under each pile were chosen by hand from the same groups.",
+    "<b>Pile heights</b> are proportional to the shares (84.9 : 13.5 : 1.6); the smallest pile is drawn at least one line tall. Data as of May 17, 2026.",
   ],
   shocks: [
     `${SOURCE}`,
