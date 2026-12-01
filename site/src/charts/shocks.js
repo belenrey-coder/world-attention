@@ -1,4 +1,4 @@
-// Chapter 2 · Shocks (docs/SPEC.md, Chapter 2): the 60 widest shocks as step lines, x = 0 to 3 hours from the third
+// Chapter 2 · Shocks (docs/SPEC.md, Chapter 2): the 30 widest shocks as step lines, x = 0 to 3 hours from the third
 // country, y = countries reached. Step 1: four stories over grey context. Step 2: every line takes its type color and
 // the legend becomes the counts. Nothing moves between steps.
 import * as d3 from "d3";
@@ -22,6 +22,8 @@ export function mountShocks(root, data) {
   const G = gnbu();
   const N = neutral();
   const TYPE_COLOR = { death: G.deep, outage: G.sky, "politics or conflict": G.green, other: N.faint };
+  // types with no shock among the shown ones get no legend button (no empty filter)
+  const TYPES = data.types.filter((tp) => data.counts[tp] > 0);
   const TYPE_PLURAL = { death: "deaths", outage: "outages", "politics or conflict": "politics or conflict", other: "other" };
   const shocks = data.shocks; // sorted by reach
   const minutes = data.curve_minutes;
@@ -36,7 +38,7 @@ export function mountShocks(root, data) {
 
   root.innerHTML = `
     <p class="chart-title">Most shocks reach half their countries within an hour</p>
-    <p class="chart-sub">The widest tenth of shocks, 60 in all, each checked by hand. Each line is one event, timed from the third country to start searching.</p>
+    <p class="chart-sub">The ${data.shocks.length} shocks that reached the most countries, about the top 5%, each checked by hand. Each line is one event, timed from the third country to start searching.</p>
     <div class="legend sh-legend" role="group" aria-label="Shock types"></div>
     <div class="controls sh-controls">
       <span class="sh-search"></span>
@@ -59,7 +61,7 @@ export function mountShocks(root, data) {
   const st = { step: 0, measure: "count", filter: null, search: null, selected: null, hover: null, drawn: false };
 
   const svg = d3.select(plot).append("svg").attr("role", "img").attr("aria-roledescription", "chart")
-    .attr("aria-label", `${data.takeaway} Step lines for the 60 widest shocks: ${data.counts.death} deaths, ${data.counts.outage} outages, ${data.counts["politics or conflict"]} politics or conflict, ${data.counts.other} other. Arrow keys move through the lines in order of reach; Enter opens a line.`);
+    .attr("aria-label", `${data.takeaway} Step lines for the ${data.shocks.length} widest shocks: ${TYPES.map((tp) => `${data.counts[tp]} ${TYPE_PLURAL[tp]}`).join(", ")}. Arrow keys move through the lines in order of reach; Enter opens a line.`);
   const gAxis = svg.append("g");
   const gLines = svg.append("g").attr("fill", "none");
   const gLabels = svg.append("g");
@@ -155,8 +157,11 @@ export function mountShocks(root, data) {
   // ------------------------------------------------------------------ labels and legend
   function drawLabels() {
     const show = shocks.filter((s) => (st.step === 0 && fourIds.has(s.id)) || st.search === s.id || st.selected === s.id);
-    const items = show.map((s) => ({ s, y: y(yVal(s, minutes.length - 1)) })).sort((a, b) => a.y - b.y);
-    for (let i = 1; i < items.length; i++) items[i].y = Math.max(items[i].y, items[i - 1].y + 28);
+    // each note wraps to the right margin (never past the chart's edge); labels are spaced by their real height
+    const room = M.r - 12; // 8 px gap from the plot + 4 px for the halo
+    const items = show.map((s) => ({ s, y: y(yVal(s, minutes.length - 1)),
+      lines: wrap(fourIds.get(s.id) || `${s.countries_24h} countries in 24 h`, room) })).sort((a, b) => a.y - b.y);
+    for (let i = 1; i < items.length; i++) items[i].y = Math.max(items[i].y, items[i - 1].y + 16 + 13 * items[i - 1].lines.length);
     if (phone) {
       gLabels.selectAll("*").remove();
       labelList.innerHTML = items.map(({ s }) => `<li><i class="swatch" style="background:${TYPE_COLOR[s.type]}"></i><b>${s.label}</b> ${fourIds.get(s.id) || `${s.countries_24h} countries`}</li>`).join("");
@@ -172,12 +177,24 @@ export function mountShocks(root, data) {
     g.attr("transform", (d) => `translate(${W - M.r + 8},${d.y})`);
     g.select(".n").attr("font-size", 12).attr("font-weight", 700).attr("dy", "0.32em")
       .attr("fill", (d) => TYPE_COLOR[d.s.type]).text((d) => d.s.label);
-    g.select(".d").attr("font-size", 11).attr("dy", "1.5em").attr("fill", N.muted)
-      .text((d) => fourIds.get(d.s.id) || `${d.s.countries_24h} countries in 24 h`);
+    g.select(".d").attr("font-size", 11).attr("fill", N.muted).attr("dy", null).text(null)
+      .selectAll("tspan").data((d) => d.lines).join("tspan").attr("x", 0).attr("dy", (t, i) => (i ? 13 : 16.5)).text((t) => t);
+  }
+  const measureCtx = document.createElement("canvas").getContext("2d");
+  function wrap(text, width) {
+    measureCtx.font = `11px "Libre Franklin", sans-serif`;
+    const out = [];
+    let line = "";
+    for (const w of text.split(" ")) {
+      const t = line ? `${line} ${w}` : w;
+      if (line && measureCtx.measureText(t).width > width) { out.push(line); line = w; } else line = t;
+    }
+    if (line) out.push(line);
+    return out;
   }
   function drawLegend() {
     legend.replaceChildren();
-    data.types.forEach((tp) => {
+    TYPES.forEach((tp) => {
       const b = document.createElement("button");
       b.type = "button";
       b.className = "legend-btn";
@@ -190,7 +207,7 @@ export function mountShocks(root, data) {
       legend.appendChild(b);
     });
     if (st.step === 0) legend.insertAdjacentHTML("beforeend", `<span><i class="swatch" style="background:${N.context}"></i>Other widest shocks</span>`);
-    else legend.insertAdjacentHTML("beforeend", `<span class="tt-muted">of the widest 60 · tap a type to filter</span>`);
+    else legend.insertAdjacentHTML("beforeend", `<span class="tt-muted">of the widest ${data.shocks.length} · tap a type to filter</span>`);
   }
 
   // ------------------------------------------------------------------ hover, tap, keyboard
@@ -266,7 +283,7 @@ export function mountShocks(root, data) {
     label: "Find a shock", placeholder: "Find a shock (e.g. “Ozzy”)",
     items: shocks.map((s) => ({ id: s.id, name: `${s.label} (${s.date.slice(0, 4)})`, s })),
     onPick: (it) => { st.search = it.id; restyle(); announce(`${it.s.label}: ${it.s.countries_24h} countries.`); },
-    onNoMatch: () => { st.search = null; restyle(); announce("No shock by that name among the 60."); },
+    onNoMatch: () => { st.search = null; restyle(); announce(`No shock by that name among the ${data.shocks.length}.`); },
   });
   root.querySelectorAll(".seg button").forEach((b) => b.addEventListener("click", () => {
     if (st.measure === b.dataset.m) return;
@@ -305,8 +322,8 @@ export function mountShocks(root, data) {
   // ------------------------------------------------------------------ show the data
   showTheData(after, {
     methodology: "shocks",
-    caption: "The 60 widest shocks, Nov. 2024 to May 2026 (event level, timed from the third country)",
-    filename: "sixty-shocks",
+    caption: `The ${data.shocks.length} widest shocks, Nov. 2024 to May 2026 (event level, timed from the third country)`,
+    filename: "widest-shocks",
     columns: [
       { key: "label", label: "Shock" },
       { key: "date", label: "Date" },

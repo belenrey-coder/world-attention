@@ -25,7 +25,7 @@ export const METHODS = {
   ],
   shocks: [
     `${SOURCE}`,
-    "A global moment is a topic trending in 15 or more countries within one hour. A shock is a global moment nobody scheduled. These are the 60 widest, each checked by hand and counted at event level: the main topic plus the topics accepted as the same event, from 2 hours before the moment to 24 hours after.",
+    "A global moment is a topic trending in 15 or more countries within one hour. A shock is a global moment nobody scheduled. These are the 30 widest (about the top 5% of the 589 shocks), each checked by hand and counted at event level: the main topic plus the topics accepted as the same event, from 2 hours before the moment to 24 hours after.",
     "Each line counts the countries trending every 10 minutes for 3 hours, timed from the third country to start (so one early feed doesn’t set the clock). Types: deaths and outages from a keyword rule and hand labels; politics or conflict and other from the pipeline’s sub-kind rule.",
     "Times are UTC; countries in the same 10-minute refresh tie.",
     "A shock is a global moment (15 or more countries within an hour of the third) of an unscheduled event; types from hand labels and a keyword rule. Each line merges the topics about the same event, from 2 hours before to 24 hours after. As of 2026-05-17.",
