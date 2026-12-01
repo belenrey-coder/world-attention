@@ -42,8 +42,7 @@ export async function mountWeatherMap(root, data) {
     <div class="legend" aria-hidden="true"><span><i class="swatch" style="background:${G.blue}"></i>its usual weather peak (mostly 6 a.m.)</span><span><i class="swatch" style="background:${N.off}"></i>any other hour</span><span>Lines: where it is each hour of the day; bold = 6 a.m.</span></div>
     <div class="wm-svg"></div>
     <p class="result wm-caption" aria-live="polite"></p>
-    <p class="result wm-card" aria-live="polite"></p>
-    <p class="source">Countries placed at their usual peak hour over the archive and their typical UTC offset (United States, Canada and Russia from their regional feeds, each in its zone; ${data.countries.length} countries with 20+ weather trends). Lines are solar time. Weather “today” searches only. As of ${data.as_of}.</p>`;
+    <p class="result wm-card" aria-live="polite"></p>`;
   const wrap = root.querySelector(".wm-svg");
   const range = root.querySelector("#wm-range");
   const timeEl = root.querySelector(".wm-time");
@@ -174,8 +173,7 @@ export function mountUsualDay(root, data) {
     <p class="chart-title">A usual day, every day</p>
     <p class="chart-sub">On a usual day, weather starts trending in about ${Math.round(data.usual_day.peak_mean)} countries at ${data.usual_day.peak_hour} a.m. Below, every day of the archive: the same stripe, day after day. Hover over an hour for its average; hover over a day to see which countries searched.</p>
     <div class="ud-line"></div>
-    <div class="ud-grid"><canvas></canvas></div>
-    <p class="source">Countries where a weather trend started in each local hour, averaged over ${data.full_coverage_days} days with full collection; light grey rows are days with gaps (or next to one). As of ${data.as_of}.</p>`;
+    <div class="ud-grid"><canvas></canvas></div>`;
   const lw = root.querySelector(".ud-line");
   const gw = root.querySelector(".ud-grid");
   const canvas = gw.querySelector("canvas");
@@ -437,8 +435,7 @@ export async function mountHolidays(root, data) {
       <button type="button" data-f="moving" aria-pressed="false" disabled><i class="swatch" style="background:${G.blue}"></i> Moving dates</button>
       <span class="hc-pick"></span>
     </div>
-    <div class="hc-explore"><div class="hc-map"></div><p class="result hc-text" aria-live="polite"></p></div>
-    <p class="source">Clean holiday groups (hand-checked, 90% precise); windows from 10 days before to 5 days after each holiday. Halloween, Diwali and Eid al-Adha appear once and are left out of the circle. A national trend can come from a minority community, travelers or the news. As of ${data.as_of}.</p>`;
+    <div class="hc-explore"><div class="hc-map"></div><p class="result hc-text" aria-live="polite"></p></div>`;
   const fb = after.querySelectorAll("[data-f]");
   const pick = document.createElement("select");
   pick.setAttribute("aria-label", "Pick a holiday");

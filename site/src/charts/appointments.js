@@ -266,16 +266,8 @@ export function mountAppointments(root, data) {
   after.innerHTML = `
     <div class="caveat">
       <p><b>A caveat.</b> Google's Trending Now is built to catch sudden jumps. A football match is a new search every time two teams meet, the kind of jump the system is designed to see, while an award show or an election builds over days. So this data may make football look even more dominant than it is; the widest-reach view is the fairer measure.</p>
-      <button type="button" class="linkish ap-how" aria-expanded="false">▸ How we measured this</button>
-      <div class="ap-how-body" hidden><p>Days are UTC. Hatched days had gaps in Google's collection, so their counts are lower; the sentences count only the ${S.full_days} days with full coverage. A scheduled event is a global moment (15 or more countries within an hour of the third) that was planned in advance; each event counts once, on the day of its scheduled start. An event's reach counts every country where any topic about it trended in its window.</p></div>
     </div>`;
-  const how = after.querySelector(".ap-how");
-  how.addEventListener("click", () => {
-    const body = after.querySelector(".ap-how-body");
-    body.hidden = !body.hidden;
-    how.setAttribute("aria-expanded", String(!body.hidden));
-    how.textContent = `${body.hidden ? "▸" : "▾"} How we measured this`;
-  });
+  after.classList.add("m-wide"); // the Methodology panel opens at the full chart width
   showTheData(after, {
     methodology: "appointments",
     caption: `Scheduled events in 15 or more countries, per UTC day (${days.length} days; gap days flagged)`,
@@ -292,7 +284,6 @@ export function mountAppointments(root, data) {
     ],
     rows: days,
   });
-  after.insertAdjacentHTML("beforeend", `<p class="source">Source: GoogleTrendArchive, national Trending Now feeds. Days in UTC. As of ${data.as_of}.</p>`);
 
   render();
   if (reducedMotion()) { st.filled = true; paint(0); }
@@ -313,8 +304,7 @@ export function mountCompare(root, data) {
     <div class="cmp-svg"></div>
     <div class="controls"><button type="button" class="cmp-reveal">Reveal</button><button type="button" class="linkish cmp-skip">Skip</button></div>
     <p class="result cmp-text" aria-live="polite"></p>
-    <div class="cmp-data"></div>
-    <p class="source">Event reach: countries where any topic about the event trended in its window. League matches identified from their searches (a lower bound). Non-sport events: catalogue and hand-verified events only; single-topic units (such as “Samsung” or “BTS”) left out. As of ${data.as_of}.</p>`;
+    <div class="cmp-data"></div>`;
   const wrap = root.querySelector(".cmp-svg");
   const svg = d3.select(wrap).append("svg").attr("role", "img");
   let W, x, revealed = false;

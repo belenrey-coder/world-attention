@@ -487,8 +487,8 @@ section.chapter.op-chapter { padding-top: 0; border-top: 0; }
 .op-stage-w .show-data { margin-top: 0; }
 .op-stage-w .show-data > .table-wrap { margin-top: 8px; }
 /* the Opening's Methodology opens at the full stage width, in two columns */
-.op-stage-w .methodology, .lp-after .methodology { max-width: none; columns: 2; column-gap: 48px; font-size: 15px; line-height: 1.55; padding: 16px 20px; }
-.op-stage-w .methodology p, .lp-after .methodology p { break-inside: avoid; }
+.op-stage-w .methodology, .lp-after .methodology, .m-wide .methodology { max-width: none; columns: 2; column-gap: 48px; font-size: 15px; line-height: 1.55; padding: 16px 20px; }
+.op-stage-w .methodology p, .lp-after .methodology p, .m-wide .methodology p { break-inside: avoid; }
 .methodology b { color: var(--ink); font-weight: 700; }
 .methodology a { color: var(--ink); }
 .op-steps { position: relative; margin-top: -100vh; margin-top: -100svh; pointer-events: none; }
@@ -501,6 +501,8 @@ section.chapter.op-chapter { padding-top: 0; border-top: 0; }
 .op-steps .step:last-child { height: 110vh; margin-bottom: 0; }
 /* closing text: the four kinds arrive one per 40vh of scrolling (fade + 8 px rise, 400 ms) while the block is held
    in place, then stay together as a list; the closing line comes last. Reduced motion: all shown, nothing held. */
+.op-bridge { margin-top: 40px; }
+.op-local .scrolly { margin-top: 32px; }
 .op-four { position: relative; margin-top: 40px; }
 .op-closing { position: sticky; }
 .op-closing ul.four { list-style: none; margin: 0 0 28px; padding: 0; }

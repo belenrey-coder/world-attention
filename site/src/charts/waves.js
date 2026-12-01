@@ -19,8 +19,7 @@ export function mountIran(root, data) {
   root.innerHTML = `
     <p class="chart-title">Iran kept coming back</p>
     <p class="chart-sub">Countries where any search about Iran trended, each day. Hover or tap a day to see what people searched; hatched days had gaps in the data.</p>
-    <div class="ir-svg"></div>
-    <p class="source">Iran and Iran–Israel war topics merged. Days in UTC. As of ${data.as_of}.</p>`;
+    <div class="ir-svg"></div>`;
   const wrap = root.querySelector(".ir-svg");
   const svg = d3.select(wrap).append("svg").attr("role", "img")
     .attr("aria-label", `${data.takeaway} Area chart of countries per day, November 2024 to May 2026; arrow keys move day by day.`);
@@ -119,8 +118,7 @@ export function mountSpeed(root, data) {
   root.innerHTML = `
     <p class="chart-title">Searches move at the speed of the news</p>
     <p class="chart-sub">Two returns on the same clock. When Damascus fell after a days-long advance, searches spread over half a day. When the United States struck Iran, 50 countries were searching within the hour.</p>
-    <div class="sp-svg"></div>
-    <p class="source">Countries already searching in the 24 hours before are left out (Syria: ${R.find((r) => r.key === "Syria").already_trending}; Iran on June 22: ${R.find((r) => r.key === "Iran").already_trending}). Each line counts all the story's topics, timed from the third new country. As of ${data.as_of}.</p>`;
+    <div class="sp-svg"></div>`;
   const wrap = root.querySelector(".sp-svg");
   const svg = d3.select(wrap).append("svg").attr("role", "img").attr("aria-label", `${data.takeaway} Line chart of new countries over 24 hours; arrow keys move through the hours.`);
   const tip = createTooltip(root);
@@ -406,7 +404,7 @@ export function mountRidge(root, data) {
   });
 
   // ------------------------------------------------------------------ after
-  after.innerHTML = `<p class="source">Hover over a story to see what brought it back; tap a story to see it day by day. The 18 stories were hand-checked as recurring (Venezuela and Nicolás Maduro merged); they come from the top of a list ranked by months with 15 or more countries, so they favor long-running stories. Hatched months were partly collected (days shown at the top); their values are lower bounds. As of ${data.as_of}.</p>`;
+  after.innerHTML = `<p class="chart-sub">Hover over a story to see what brought it back; tap a story to see it day by day.</p>`;
   showTheData(after, {
     methodology: "ridge",
     caption: "Countries per month for the 18 wave stories", filename: "wave-stories-per-month",

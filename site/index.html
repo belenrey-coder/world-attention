@@ -52,9 +52,25 @@
         </div>
       </div>
       <div class="op-stage-w" id="opening-after"></div>
+      <!-- the prologue continues: no heading between the map and the piles (docs/SPEC.md, "Prologue merged") -->
+      <div class="col prose op-bridge">
+        <p>The case of Pope Francis was unusual. Over the 18 months analyzed, about 683,000 topics trended somewhere in the 125 countries of the dataset.</p>
+        <p>So how often does the whole world search for the same thing?</p>
+      </div>
+      <div class="op-local" id="local">
+        <div class="col" id="local-guess"></div>
+        <div class="scrolly wide" id="local-scrolly">
+          <div class="steps">
+            <div class="step" data-step="0"><div class="n">1</div>Here is a random sample of real searches that trended somewhere between November 2024 and May 2026.</div>
+            <div class="step" data-step="1"><div class="n">2</div>Now let’s sort them by how many countries each one reached. Most never left the country where it started; Pope Francis was among the 1.6% that reached 15 or more.</div>
+          </div>
+          <div class="graphic"><div class="chart" id="local-chart"></div></div>
+        </div>
+        <div class="wide" id="local-after"></div>
+      </div>
       <div class="op-four" id="opening-four">
         <div class="col prose op-closing">
-          <p>How often does the whole world search for the same thing? Less than you might think. In 18 months of trending searches, most topics never left the country where they started. The ones that traveled did so in one of four ways:</p>
+          <p>That 1.6% is where the rest of this story lives. The searches that crossed borders did so in four ways:</p>
           <ul class="four">
             <li data-on="false"><span class="four-k">Shocks</span><span class="four-d">News nobody saw coming, like the death of Pope Francis</span></li>
             <li data-on="false"><span class="four-k">Appointments</span><span class="four-d">Events everyone had on the calendar, like the Champions League final</span></li>
@@ -66,33 +82,12 @@
       </div>
     </section>
 
-    <!-- ============================================================ Chapter 1 · Most searches stay local -->
-    <section class="chapter" id="local" aria-labelledby="local-h">
-      <div class="col prose">
-        <p class="kicker">First, the usual</p>
-        <h2 id="local-h">Most searches stay local</h2>
-        <p>The case of Pope Francis was unusual. Over the 18 months analyzed, about 683,000 topics trended somewhere in the 125 countries of the dataset, and most of them never left the country where they started.</p>
-      </div>
-      <div class="col" id="local-guess"></div>
-      <div class="scrolly wide" id="local-scrolly">
-        <div class="steps">
-          <div class="step" data-step="0"><div class="n">1</div>A random sample of real searches that trended somewhere between November 2024 and May 2026.</div>
-          <div class="step" data-step="1"><div class="n">2</div>Sorted by how many countries each one reached. Most never left the country where it started; Pope Francis was among the 1.6% that reached 15 or more.</div>
-        </div>
-        <div class="graphic"><div class="chart" id="local-chart"></div></div>
-      </div>
-      <div class="wide" id="local-after"></div>
-      <div class="col prose">
-        <p>So when the whole world searches for the same thing, it is the exception.</p>
-      </div>
-    </section>
-
     <!-- ============================================================ Chapter 2 · Shocks -->
     <section class="chapter" id="shocks" aria-labelledby="shocks-h">
       <div class="col prose">
         <p class="kicker">1 · Shocks</p>
         <h2 id="shocks-h">Shocks</h2>
-        <p>Some moments nobody saw coming: a death, an outage, a war. When the news is big enough, it crosses borders in minutes. We looked at the 60 widest of these shocks, each checked by hand.</p>
+        <p>Some moments nobody sees coming: the death of someone famous, a military strike, a service that suddenly goes down. These shocks are the fastest of the 1.6%: news outside sport, impossible to put on a calendar, that reached at least 15 countries within an hour. In 18 months that happened about 470 times, almost once a day. Here are the 60 that reached the most countries, each checked by hand.</p>
       </div>
       <div class="scrolly wide" id="shocks-scrolly">
         <div class="steps">
@@ -101,7 +96,7 @@
         </div>
         <div class="graphic"><div class="chart" id="shocks-chart"></div></div>
       </div>
-      <div class="wide" id="shocks-after"><p class="source">Source: GoogleTrendArchive, national Trending Now feeds collected every 10 minutes. A shock is a global moment (15 or more countries within an hour of the third) of an unscheduled event; types from hand labels and a keyword rule. Each line merges the topics about the same event, from 2 hours before to 24 hours after. As of 2026-05-17.</p></div>
+      <div class="wide m-wide" id="shocks-after"></div>
     </section>
 
     <!-- ============================================================ Chapter 3 · Appointments -->
@@ -109,7 +104,7 @@
       <div class="col prose">
         <p class="kicker">2 · Appointments</p>
         <h2 id="appointments-h">The world keeps a fixture list</h2>
-        <p>Shocks are rare. Most of the time, when the world searches for the same thing, it is because it agreed to in advance. Nine in ten global moments were scheduled, 7,236 of 7,999, and 98 percent of those were sport.</p>
+        <p>Shocks are rare. Most of the time, when the world searches for the same thing, it is because it agreed to in advance. Nine in ten times a search reached 15 or more countries within an hour, it had been on the calendar, and 98% of those were sport.</p>
       </div>
       <div class="scrolly stacked wide" id="appt-scrolly">
         <div class="steps">
@@ -235,7 +230,7 @@
           <p>Every global moment received one kind: shock, appointment, ritual, or other. Waves are a property of topics over months, not of single moments, so they form a separate layer.</p>
           <p><b>Appointments</b> are global moments whose trigger had a date known in advance: matches, ceremonies, launches, elections. There are 7,236 of them (90% of global moments), and 98% are sport. In the test sample, 27 of the 29 moments the model called scheduled were scheduled by hand label, but the model found only 27 of the 46 hand-labelled scheduled moments; most appointments are sport and are classified by the sport rule, not by the model. An event labelled unscheduled by hand leaves Appointments as a whole (for example, a summit remembered for an unexpected post).</p>
           <p><b>Shocks</b> are non-sport global moments that were not scheduled. Each non-sport global moment was classified by the Claude API (Claude Haiku 5.5, through the Message Batches API) given that moment’s evidence: its name, date and start time, phrasings, related searches, Wikidata description, countries reached, countries within 60 minutes and minutes to half reach. The model had to choose scheduled or unscheduled and give a confidence from 0 to 1; a moment is a shock when it is called unscheduled with confidence 0.5 or more. The prompt asked only for that choice. Hand labels followed written rules, recorded in the project’s design-rationale document: a surprise inside a scheduled event is scheduled (an award winner, an in-match injury); a health emergency is never scheduled; transfers and announcements are unscheduled unless made on a deadline day; a death in a conflict is politics or conflict; searching for an alternative during an outage is part of the outage. Outages are identified by a keyword rule: the moment’s own searches must include status-type searches (“is it down”).</p>
-          <p>The rule was built and tested in two rounds. A first sample of 100 moments (half flagged as shocks by an earlier version of the rule, half not, drawn with a fixed seed) was labelled blind by hand and used to choose the rule and its threshold: precision 0.81, recall 0.87. A second, untouched sample of 80 moments (40 and 40) tested it: precision 0.70, recall 0.82. A stricter threshold of 0.6 was compared and rejected because it lost too much recall; the threshold was revisited after the test and kept, and that is disclosed. Pooled over both samples (114 non-sport moments, weighted, 95% bootstrap intervals), precision is 0.75 [0.64–0.86] and recall 0.89 [0.81–0.96]; counting leaked sport moments as errors, precision is 0.71 and recall 0.90. 589 moments were flagged as shocks; correcting by these rates gives an estimate of 474 true shocks (95% interval 399–546), so shock counts in the text are approximate. Hand labels override the model for every hand-labelled moment (272). Named examples in the text come only from hand-verified moments or from model confidence above 0.8, which was correct on every case in both samples.</p>
+          <p>The rule was built and tested in two rounds. A first sample of 100 moments (half flagged as shocks by an earlier version of the rule, half not, drawn with a fixed seed) was labelled blind by hand and used to choose the rule and its threshold: precision 0.81, recall 0.87. A second, untouched sample of 80 moments (40 and 40) tested it: precision 0.70, recall 0.82. A stricter threshold of 0.6 was compared and rejected because it lost too much recall; the threshold was revisited after the test and kept, and that is disclosed. Pooled over both samples (114 non-sport moments, weighted, 95% bootstrap intervals), precision is 0.75 [0.64–0.86] and recall 0.89 [0.81–0.96]; counting leaked sport moments as errors, precision is 0.71 and recall 0.90. The rule flagged 601 moments, and 589 remain shocks after the hand labels override it; correcting the rule’s 601 by its measured precision (0.706) and recall (0.895) gives an estimate of 474 true shocks (95% interval 399–546), so shock counts in the text are approximate. Hand labels override the model for every hand-labelled moment (272). Named examples in the text come only from hand-verified moments or from model confidence above 0.8, which was correct on every case in both samples.</p>
           <p>The Shocks chart shows the 60 hand-verified shocks with the widest event reach, about the widest tenth of all flagged shocks. Each of the widest candidates was checked by hand; any found to be scheduled or sport was replaced by the next widest until 60 were verified: 30 deaths, 15 outages, 8 moments of politics or conflict and 7 other. Because the checked set is the widest shocks, not a random sample, the chart describes the largest shocks, not all of them.</p>
           <p><b>Waves</b> are topics that trended in 15 or more countries in at least 3 separate months, excluding sport, athletes and rituals: 360 candidates when they were labelled (353 under the final rule). The same model sorted all 360 into categories, and a stratified sample of 40 was labelled by hand: 23 (57%, 95% interval 45–70%) were real recurring stories; the rest were always-on queries, misgrouped names or athletes. The chapter shows 18 stories checked by hand as recurring, taken from the top of the list ranked by months with 15 or more countries, so it favors long-running stories. What brought each story back comes from hand-written notes. A fair baseline was computed for speed: across the 851 non-sport moments that reached 50 or more countries within 72 hours, the median moment took 12 hours to reach half its countries; shocks took 0.8 hours, appointments 2.8, wave returns 3.7 and everything else 17.7. Waves are therefore defined by recurrence, not by speed.</p>
           <p><b>Rituals</b> are searches repeated on a clock or a calendar. Weather uses “today” searches only (every weather trend without a “tomorrow” word), matched in 28 languages (“clima”, “tempo”, “天気”…), 77,102 trends of 86,682; each country’s hour is the local hour with the most weather trends. On a usual day, averaged over the 472 fully covered local days, weather starts trending in about 20 countries at 6 a.m. local time. Across all weather trends, the busiest local hour is 6 a.m., and it stays 6 a.m. when the 14 countries that span several time zones are left out. Weather barely registers as a global moment: 1 of 36,128 weather moments passes the 15-countries-in-an-hour rule, so weather moments are always classified as rituals. Holidays are groups of topics built from holiday names in many languages; rules based on Wikidata and the model’s person/place labels remove people and places whose names contain a holiday word (Noel, Pascual, Valentina). A hand check of 60 sampled topics found 54 (90%, 95% interval 80–95%) about the holiday, and the name rules removed all 6 wrong ones. Countries are counted per day from 10 days before each holiday to 5 days after; a holiday is “moving” when its date shifted by more than 3 days between the two years.</p>

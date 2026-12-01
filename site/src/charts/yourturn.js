@@ -50,8 +50,7 @@ export async function mountYourTurn(rootEl, daysData) {
       <span class="yt-hlabel"></span>
     </div>
     <p class="chart-sub" style="margin:10px 0 4px">Pick a day: each bar is the day’s widest moment; dark blue = a shock.</p>
-    <div class="yt-strip" tabindex="0" role="slider" aria-label="Day" aria-valuemin="0" aria-valuemax="${days.length - 1}"></div>
-    <p class="source">Every country where a shared topic is active is colored. Strong color: over half of its countries started it in the last 3 hours (spreading now). Pale: it started earlier and lingers (trends stay active up to 24 hours). Hatched: gaps in the data. Times are UTC unless local. As of ${daysData.as_of}.</p>`;
+    <div class="yt-strip" tabindex="0" role="slider" aria-label="Day" aria-valuemin="0" aria-valuemax="${days.length - 1}"></div>`;
   const mapWrap = main.querySelector(".yt-map");
   const legend = main.querySelector(".yt-legend");
   const when = main.querySelector(".yt-when");
@@ -223,7 +222,7 @@ export async function mountYourTurn(rootEl, daysData) {
   ssvg.on("click", (ev) => { stop(); go(dayAt(ev), st.hour); })
     .on("pointermove", (ev) => {
       const d = days[dayAt(ev)];
-      tip.show(`<div class="tt-title">${fmtDay(new Date(d.date))}</div>${d.gap ? `<div class="tt-muted">Gap in the data</div>` : d.top[0] ? `<div>${esc(d.top[0].name)}: ${d.top[0].countries} countries (${d.top[0].kind})</div>` : `<div class="tt-muted">No global moment</div>`}`, ev);
+      tip.show(`<div class="tt-title">${fmtDay(new Date(d.date))}</div>${d.gap ? `<div class="tt-muted">Gap in the data</div>` : d.top[0] ? `<div>${esc(d.top[0].name)}: ${d.top[0].countries} countries (${d.top[0].kind})</div>` : `<div class="tt-muted">Nothing reached 15 countries within an hour</div>`}`, ev);
     }).on("pointerleave", () => tip.hide())
     .call(d3.drag().on("drag", (ev) => { stop(); const i = Math.max(0, Math.min(days.length - 1, Math.floor(ev.x / sx.step()))); if (i !== st.day) go(i, st.hour); }));
 
@@ -273,7 +272,7 @@ export async function mountYourTurn(rootEl, daysData) {
       <p class="tt-muted yt-small">${pct(c.local_share)} of its topics trended nowhere else (${c.local_rank} of ${c.local_rank_of}; ${c.most_local.name} is first at ${pct(c.most_local.share)}).</p>
       <p class="kicker yt-sec">What it shared with the world</p>
       <table class="yt-table"><tbody>
-        ${row("Global moments joined", `${c.global_joined.toLocaleString("en-US")} of ${c.global_total.toLocaleString("en-US")}`)}
+        ${row("Moments it shared with 15+ countries in the same hour", `${c.global_joined.toLocaleString("en-US")} of ${c.global_total.toLocaleString("en-US")}`)}
         ${row("Biggest shocks joined", `${c.shocks_joined} of ${c.shocks_total}${c.biggest_shocks.length ? `<br><span class="tt-muted">${c.biggest_shocks.map((x) => esc(x.name)).join(", ")}</span>` : ""}`)}
         ${row("Among the first 3 countries to search*", c.first3_share == null ? "—" : `${pct(c.first3_share)} of its moments${c.first3_rank ? ` (${c.first3_rank} of ${c.first3_rank_of})` : ""}`)}
         ${row("Waves ridden", `${c.waves_joined} of ${c.waves_total}`)}

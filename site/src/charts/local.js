@@ -249,14 +249,10 @@ export function mountLocal(root, data) {
   }
 
   // ------------------------------------------------------------------ tooltip, tap, keyboard
-  const pileName = (g) => piles.find((p) => p.group === g).label;
   function html(d) {
+    // two lines only: the search, then how many countries it reached
     const w = d.w;
-    const where = w.countries === 1 ? `Trended in 1 country: ${w.country_names[0]}`
-      : `Trended in ${w.countries} countries: ${w.country_names.slice(0, 6).join(", ")}${w.countries > 6 ? ", …" : ""}`;
-    return `<div class="tt-title">${esc(w.text)}</div>` +
-      (w.translation ? `<div class="tt-muted">${esc(w.translation)}</div>` : "") +
-      `<div>${where}</div><div class="tt-muted">Pile: ${pileName(w.pile)} (over 18 months)</div>`;
+    return `<div class="tt-title">${esc(w.text)}</div><div>Trended in ${w.countries} ${w.countries === 1 ? "country" : "countries"}</div>`;
   }
   function bind(sel) {
     sel.on("pointerenter", (ev, d) => { if (ev.pointerType !== "touch" && stage >= 0) tip.show(html(d), ev); })
