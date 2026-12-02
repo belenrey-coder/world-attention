@@ -95,3 +95,9 @@ const HOW_FOR = {
 export const howLink = (key) => `<p class="m-how">→ How we made this: ${(HOW_FOR[key] || ["data"])
   .map((k) => `<a href="#how-${k}">${HOW_PARTS[k]}</a>`).join(" · ")}</p>`;
 export const methodologyHtml = (key) => (METHODS[key] || []).map((p) => `<p>${p}</p>`).join("") + howLink(key);
+/** One panel for several charts: each chart's text under a small heading, then one link line (their parts, once). */
+export function methodologyGroupHtml(items) {
+  const parts = [...new Set(items.flatMap(({ key }) => HOW_FOR[key] || ["data"]))];
+  return items.map(({ key, heading }) => `<p class="m-head">${heading}</p>` + (METHODS[key] || []).map((p) => `<p>${p}</p>`).join("")).join("") +
+    `<p class="m-how">→ How we made this: ${parts.map((k) => `<a href="#how-${k}">${HOW_PARTS[k]}</a>`).join(" · ")}</p>`;
+}

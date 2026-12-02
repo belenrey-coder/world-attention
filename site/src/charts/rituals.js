@@ -5,10 +5,13 @@ import * as d3 from "d3";
 import { worldLand, bindTerritoryTips } from "../lib/world.js";
 import { scrolly } from "../lib/scrolly.js";
 import { createTooltip } from "../lib/tooltip.js";
-import { showTheData } from "../lib/table.js";
+import { showTheData, dataGroup } from "../lib/table.js";
 import { keyNav, ms, reducedMotion, onEscape, liveRegion } from "../lib/a11y.js";
 import { pubu, gnbu, neutral } from "../lib/colors.js";
 
+// the weather map and the usual day share one Show the data · Methodology row at the bottom of their block
+let weatherGroupFn = null;
+const weatherGroup = () => (weatherGroupFn ||= dataGroup(document.getElementById("rit-data"), 2));
 let worldP = null;
 const loadWorld = () => (worldP ||= Promise.all([
   worldLand(),
@@ -40,6 +43,7 @@ export async function mountWeatherMap(root, data) {
     <div class="wm-svg"></div>
     <p class="result wm-card" aria-live="polite"></p>`;
   const wrap = root.querySelector(".wm-svg");
+  const unit = root.closest(".rit-unit");
   const range = root.querySelector("#wm-range");
   const timeEl = root.querySelector(".wm-time");
   const card = root.querySelector(".wm-card");
@@ -55,9 +59,12 @@ export async function mountWeatherMap(root, data) {
   let hour = 12, picked = null, hot = null, timer = null, paths;
 
   function render() {
-    // the Opening map's size: its rendered width (it fits the Opening's stage), else at most 1000 px
+    // the Opening map's size: its rendered width (it fits the Opening's stage), else at most 1000 px; the whole
+    // weather block (map + usual day + toggles) is set to exactly this width and centered
     const opW = document.querySelector(".op-map svg")?.getBoundingClientRect().width;
-    const W = Math.min(opW || 1000, wrap.clientWidth || 1000);
+    const avail = (unit?.parentElement?.clientWidth || window.innerWidth) - 32;
+    const W = Math.floor(Math.min(opW || 1000, avail));
+    if (unit) unit.style.setProperty("--rit-w", `${W}px`);
     proj.fitWidth(W, { type: "FeatureCollection", features: land });
     const H = Math.ceil(path.bounds({ type: "FeatureCollection", features: land })[1][1]) + 22;
     proj.translate([proj.translate()[0], proj.translate()[1] + 18]);
@@ -150,8 +157,8 @@ export async function mountWeatherMap(root, data) {
     } else { card.textContent = ""; paint(0); }
   });
   onEscape(() => { if (timer) stop(); });
-  showTheData(root, {
-    methodology: "weathermap",
+  weatherGroup()({
+    order: 0, heading: "Weather map", methodology: "weathermap",
     caption: "Each country's usual hour of the morning weather search",
     columns: [{ key: "name", label: "Country" }, { key: "local_peak_hour", label: "Local peak hour", num: true },
       { key: "utc_peak_hour", label: "World time (UTC) hour", num: true }, { key: "utc_offset_h", label: "UTC offset (h)", num: true },
@@ -161,7 +168,11 @@ export async function mountWeatherMap(root, data) {
   render();
   if (reducedMotion()) playBtn.textContent = "▶ Next hour";
   let rt;
-  new ResizeObserver(() => { clearTimeout(rt); rt = setTimeout(render, 150); }).observe(wrap);
+  const ro = new ResizeObserver(() => { clearTimeout(rt); rt = setTimeout(render, 150); });
+  ro.observe(wrap);
+  // the Opening map settles its size after layout: follow it, so the two maps stay exactly as wide
+  const opSvg = document.querySelector(".op-map svg");
+  if (opSvg) ro.observe(opSvg);
 }
 
 // ==================================================================== a usual day, every day
@@ -203,7 +214,8 @@ export function mountUsualDay(root, data) {
 
   function render() {
     W = lw.clientWidth || 1100;
-    const H = 150;
+    // a small companion to the map: about a third of the map's height (Equal Earth: height ≈ 0.49 × width)
+    const H = Math.max(120, Math.round(W * 0.49 / 3));
     x = d3.scaleBand(d3.range(24), [M.l, W - M.r]).paddingInner(0);
     const y = d3.scaleLinear([0, Math.ceil(d3.max(mean) / 5) * 5], [H - 22, 18]);
     svg.attr("viewBox", `0 0 ${W} ${H}`).attr("width", W).attr("height", H);
@@ -223,7 +235,7 @@ export function mountUsualDay(root, data) {
       .on("pointermove", (ev) => { const h = hourAt(ev); showHour(h, ev); })
       .on("pointerleave", () => { cur.attr("opacity", 0); tip.hide(); })
       .on("click", (ev) => { ev.stopPropagation(); showHour(hourAt(ev), ev); });
-    svg.node().__cur = cur; svg.node().__y = y;
+    svg.node().__cur = cur; svg.node().__y = y; svg.node().__H = H;
     // grid on a canvas (539 × 24 cells)
     rowH = W < 560 ? 1 : 1.2;
     const GH = Math.ceil(days.length * rowH) + 24;
@@ -247,7 +259,7 @@ export function mountUsualDay(root, data) {
   const hourAt = (ev) => Math.max(0, Math.min(23, Math.floor((d3.pointer(ev, svg.node())[0] - M.l) / x.step())));
   function showHour(h, ev) {
     const cur = svg.node().__cur;
-    cur.attr("x1", x(h) + x.bandwidth() / 2).attr("x2", x(h) + x.bandwidth() / 2).attr("y1", 14).attr("y2", 128).attr("opacity", 1);
+    cur.attr("x1", x(h) + x.bandwidth() / 2).attr("x2", x(h) + x.bandwidth() / 2).attr("y1", 14).attr("y2", svg.node().__H - 22).attr("opacity", 1);
     tip.show(`<div class="tt-title">${clock(h)} local</div><div>${mean[h].toFixed(1)} countries on average start a weather trend</div>`, ev, cur.node());
   }
   const fmt = d3.utcFormat("%a, %B %-d, %Y");
@@ -281,8 +293,8 @@ export function mountUsualDay(root, data) {
     showDay(Math.max(0, Math.min(days.length - 1, (focusD < 0 ? 0 : focusD) + s)));
   });
   canvas.addEventListener("blur", () => { focusD = -1; render(); tip.hide(); });
-  showTheData(root, {
-    methodology: "usualday",
+  weatherGroup()({
+    order: 1, heading: "Usual day", methodology: "usualday",
     caption: `A usual day: average countries where a weather trend started, by local hour (${data.full_coverage_days} full days)`,
     columns: [{ key: "h", label: "Local hour" }, { key: "v", label: "Average countries", num: true, format: (v) => v.toFixed(2) }],
     rows: mean.map((v, h) => ({ h: clock(h), v })),

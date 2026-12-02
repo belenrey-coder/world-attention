@@ -154,8 +154,12 @@
         <p>First, let’s look at an interesting daily habit.</p>
         <p>The search “weather” trends around 6 a.m. in most countries. The world looks at the weather almost every day around the same hour. Because every country googles the weather in the morning, in its own local time, the searches don’t happen at the same UTC time; instead, they circle the Earth. Let’s see how it looks.</p>
       </div>
-      <div class="wide chart" id="rit-map"></div>
-      <div class="wide chart" id="rit-day" style="margin-top:32px"></div>
+      <!-- the weather map and the usual day: one centered block, exactly as wide as the map (rituals.js sets the width) -->
+      <div class="rit-unit" id="rit-unit">
+        <div class="chart" id="rit-map"></div>
+        <div class="chart" id="rit-day"></div>
+        <div class="rit-data" id="rit-data"></div>
+      </div>
       <div class="col" style="margin-top:48px">
         <p class="chart-title">Countries searching each holiday, by day, two years</p>
         <p class="chart-sub">Each spike is a day, longer when more countries searched for a holiday.</p>

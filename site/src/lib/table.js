@@ -1,4 +1,4 @@
-import { methodologyHtml } from "../methodology.js";
+import { methodologyHtml, methodologyGroupHtml } from "../methodology.js";
 import { reducedMotion } from "./a11y.js";
 // "Show the data": a toggle that reveals the plain HTML table behind a chart, sortable, with no download
 // (docs/SPEC.md, "Methodology and Show the data, one style").
@@ -16,21 +16,8 @@ function reveal(el) {
   if (el.getBoundingClientRect().top > window.innerHeight - 120) el.scrollIntoView({ block: "nearest", behavior: reducedMotion() ? "auto" : "smooth" });
 }
 
-export function showTheData(container, { columns, rows, caption, label = "Show the data", methodology = null }) {
-  const wrap = document.createElement("div");
-  wrap.className = "show-data";
-  wrap.dataset.open = "false";
-  const id = `tbl-${Math.random().toString(36).slice(2, 8)}`;
-
-  const toggle = document.createElement("button");
-  toggle.type = "button";
-  toggle.setAttribute("aria-expanded", "false");
-  toggle.setAttribute("aria-controls", id);
-  toggle.textContent = `▸ ${label}`;
-
-  const tw = document.createElement("div");
-  tw.className = "table-wrap";
-  tw.id = id;
+// one sortable table (built on first open)
+function buildTable({ columns, rows, caption }) {
   const table = document.createElement("table");
   table.className = "data";
   const cap = document.createElement("caption");
@@ -38,12 +25,9 @@ export function showTheData(container, { columns, rows, caption, label = "Show t
   const thead = document.createElement("thead");
   const tbody = document.createElement("tbody");
   table.append(cap, thead, tbody);
-  tw.appendChild(table);
-
   let sortKey = null;
   let sortDir = 1;
   let data = rows.slice();
-
   const hr = document.createElement("tr");
   columns.forEach((c) => {
     const th = document.createElement("th");
@@ -72,12 +56,7 @@ export function showTheData(container, { columns, rows, caption, label = "Show t
     hr.appendChild(th);
   });
   thead.appendChild(hr);
-
-  function cell(c, r) {
-    const v = r[c.key];
-    return c.format ? c.format(v, r) : v == null ? "" : String(v);
-  }
-
+  const cell = (c, r) => { const v = r[c.key]; return c.format ? c.format(v, r) : v == null ? "" : String(v); };
   function render() {
     tbody.replaceChildren(...data.map((r) => {
       const tr = document.createElement("tr");
@@ -90,13 +69,51 @@ export function showTheData(container, { columns, rows, caption, label = "Show t
       return tr;
     }));
   }
+  return {
+    el: table,
+    render: () => { if (!tbody.children.length) render(); },
+    update(newRows) { data = newRows.slice(); if (tbody.children.length) render(); },
+  };
+}
+
+/**
+ * One "Show the data" toggle (one or several tables) and, with `methodology`, one "Methodology" toggle.
+ * tables: [{ heading, columns, rows, caption }] (or columns / rows / caption for a single table);
+ * methodology: a key of METHODS, or [{ key, heading }] for one panel with several texts under small headings.
+ */
+export function showTheData(container, { columns, rows, caption, tables = null, label = "Show the data", methodology = null }) {
+  const wrap = document.createElement("div");
+  wrap.className = "show-data";
+  wrap.dataset.open = "false";
+  const id = `tbl-${Math.random().toString(36).slice(2, 8)}`;
+
+  const toggle = document.createElement("button");
+  toggle.type = "button";
+  toggle.setAttribute("aria-expanded", "false");
+  toggle.setAttribute("aria-controls", id);
+  toggle.textContent = `▸ ${label}`;
+
+  const tw = document.createElement("div");
+  tw.className = "table-wrap";
+  tw.id = id;
+  const built = (tables || [{ columns, rows, caption }]).map((t) => {
+    if (t.heading) {
+      const h = document.createElement("p");
+      h.className = "t-head";
+      h.textContent = t.heading;
+      tw.appendChild(h);
+    }
+    const b = buildTable(t);
+    tw.appendChild(b.el);
+    return b;
+  });
 
   toggle.addEventListener("click", () => {
     const open = wrap.dataset.open !== "true";
     wrap.dataset.open = String(open);
     toggle.setAttribute("aria-expanded", String(open));
     toggle.textContent = `${open ? "▾" : "▸"} ${label}`;
-    if (open && !tbody.children.length) render();
+    if (open) built.forEach((b) => b.render());
     if (open) reveal(tw);
   });
 
@@ -107,7 +124,25 @@ export function showTheData(container, { columns, rows, caption, label = "Show t
   if (methodology) parts.push(methodologyPanel(methodology, bar, `${id}-m`));
   wrap.append(...parts);
   container.appendChild(wrap);
-  return { update(newRows) { data = newRows.slice(); if (tbody.children.length) render(); } };
+  return { update(newRows) { built[0].update(newRows); } };
+}
+
+/**
+ * Several charts sharing one Show the data · Methodology row (e.g. the weather map and the usual day): each chart
+ * registers its part ({ order, heading, columns, rows, caption, methodology }); once all n have arrived (charts
+ * mount at different times) the row is built, in `order`.
+ */
+export function dataGroup(container, n) {
+  const got = [];
+  return (part) => {
+    got.push(part);
+    if (got.length < n) return;
+    got.sort((a, b) => a.order - b.order);
+    showTheData(container, {
+      tables: got.map(({ heading, columns, rows, caption }) => ({ heading, columns, rows, caption })),
+      methodology: got.filter((g) => g.methodology).map((g) => ({ key: g.methodology, heading: g.heading })),
+    });
+  };
 }
 
 // the Methodology button (appended to `bar`) and its panel (returned, hidden until the button is pressed)
@@ -121,7 +156,7 @@ function methodologyPanel(key, bar, mid) {
   mp.className = "methodology";
   mp.id = mid;
   mp.hidden = true;
-  mp.innerHTML = methodologyHtml(key);
+  mp.innerHTML = Array.isArray(key) ? methodologyGroupHtml(key) : methodologyHtml(key);
   mt.addEventListener("click", () => {
     mp.hidden = !mp.hidden;
     mt.setAttribute("aria-expanded", String(!mp.hidden));

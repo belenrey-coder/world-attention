@@ -378,6 +378,16 @@ table.data th[aria-sort="descending"] button::after { content: " ▼"; font-size
 
 /* ---------------------------------------------------------------- Rituals */
 .wm-svg svg, .ud-line svg, .hc-svg svg, .hc-map svg { display: block; max-width: 100%; height: auto; }
+/* the weather map and the usual day: one block, centered, exactly as wide as the map (--rit-w, set by rituals.js);
+   the usual day 24 px under the map; both charts' Show the data · Methodology at the bottom */
+.rit-unit { width: min(var(--rit-w, 900px), 100% - 2 * var(--gutter)); margin-inline: auto; }
+.rit-unit > .chart { width: 100%; }
+.rit-unit #rit-day { margin-top: 24px; }
+.rit-data { margin-top: 20px; }
+/* small headings inside a shared Show the data (tables) or Methodology panel (texts) */
+.t-head { font-family: var(--sans); font-size: 13px; font-weight: 700; color: var(--ink); margin: 14px 0 4px; }
+.methodology .m-head { font-weight: 700; color: var(--ink); margin: 0 0 4px; break-after: avoid; }
+.methodology .m-head:not(:first-child) { margin-top: 12px; }
 .wm-controls input[type="range"] { flex: 1; min-width: 160px; height: 44px; accent-color: var(--ink); }
 .wm-time { font-family: var(--sans); font-size: 13px; font-weight: 700; min-width: 150px; }
 .wm-play { white-space: nowrap; }
@@ -421,8 +431,8 @@ table.data th[aria-sort="descending"] button::after { content: " ▼"; font-size
 .sd-toggles { display: flex; flex-wrap: wrap; gap: 4px 20px; }
 .sd-toggles > button { font-size: 13px; min-height: 32px; }
 /* every Methodology panel opens like the Opening's: at the full width of its chart's stage, 15 px; two columns only
-   when the panel is 900 px or wider (900 - 40 padding - 2 border = 858 >= 2 x 405 + 48 gap), else one */
-.methodology { max-width: none; columns: 405px 2; column-gap: 48px; margin-top: 8px; padding: 16px 20px; border-left: 2px solid var(--rule); font-family: var(--sans); font-size: 15px; line-height: 1.55; color: var(--muted); }
+   when the panel is 850 px or wider (850 - 40 padding - 2 border = 808 >= 2 x 380 + 48 gap), else one */
+.methodology { max-width: none; columns: 380px 2; column-gap: 48px; margin-top: 8px; padding: 16px 20px; border-left: 2px solid var(--rule); font-family: var(--sans); font-size: 15px; line-height: 1.55; color: var(--muted); }
 .methodology p { break-inside: avoid; }
 .methodology p { margin: 0 0 8px; }
 .methodology p:last-child { margin-bottom: 0; }
