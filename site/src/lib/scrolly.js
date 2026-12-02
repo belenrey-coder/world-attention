@@ -39,34 +39,52 @@ new ResizeObserver(() => schedule("resize")).observe(document.body);
 // first sync after layout; from then on the reader's scrolling can animate
 requestAnimationFrame(() => requestAnimationFrame(() => { runAll("load"); loaded = true; }));
 
-const line = (offset) => window.innerHeight * offset;
+// offset: a share of the viewport (0.5 = the middle), or a function returning the line in px (charts whose sticky
+// graphic covers the top of the screen put the line just under it)
+const line = (offset) => (typeof offset === "function" ? offset() : window.innerHeight * offset);
 
 /** Scroll steps: container is a .scrolly with .step children. */
-export function scrolly(container, onStep, { offset = 0.5 } = {}) {
+// Charts whose sticky graphic covers the top of the screen (stacked layout) pass cover: () => px of the graphic's
+// bottom edge. Then the current step is positional in a different way: the first card is current once it is fully on
+// screen; each later card once the previous card's top reaches the graphic (so the previous one never slides under the
+// graphic while current); a card is highlighted only while its top is below the graphic (the last one dims as it goes
+// under; the chart's step does not change).
+export function scrolly(container, onStep, { offset = 0.5, cover = null } = {}) {
   const steps = [...container.querySelectorAll(".step")];
   let cur = null;
   let wasPast = false;
   function indexNow() {
+    if (cover) {
+      const g = cover();
+      const r = steps.map((s) => s.getBoundingClientRect());
+      let idx = r[0].bottom <= window.innerHeight - 24 ? 0 : -1;
+      for (let k = 1; k < steps.length; k++) if (r[k - 1].top < g) idx = k;
+      return idx;
+    }
     const y = line(offset);
     let idx = -1;
     steps.forEach((s, k) => { if (s.getBoundingClientRect().top <= y) idx = k; });
     return idx;
   }
+  function highlight(idx) {
+    const g = cover ? cover() : -Infinity;
+    steps.forEach((el, k) => el.classList.toggle("is-active", k === idx && el.getBoundingClientRect().top >= g - 1));
+  }
   function sync(source, down) {
     const idx = indexNow();
     const past = container.getBoundingClientRect().bottom <= line(offset);
+    highlight(idx);
     if (idx === cur && past === wasPast) return;
     const prev = cur;
     const animate = loaded && source === "scroll" && down && prev !== null && idx === prev + 1 && !reducedMotion();
     cur = idx;
     wasPast = past;
-    steps.forEach((el, k) => el.classList.toggle("is-active", k === idx));
     if (idx !== prev) onStep(idx, down ? "down" : "up", { animate, prev, past });
     else if (past) onStep(idx, down ? "down" : "up", { animate: false, prev, past });
   }
   syncs.add(sync);
   const s = scrollama();
-  s.setup({ step: steps, offset }).onStepEnter(() => schedule("scroll")).onStepExit(() => schedule("scroll"));
+  s.setup({ step: steps, offset: typeof offset === "function" ? 0.5 : offset }).onStepEnter(() => schedule("scroll")).onStepExit(() => schedule("scroll"));
   if (loaded) schedule("load"); // charts that mount late sync at once (rAF, with the timeout fallback)
   return { current: () => cur, sync: () => sync("load", true) };
 }

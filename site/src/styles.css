@@ -342,8 +342,11 @@ table.data th[aria-sort="descending"] button::after { content: " ▼"; font-size
 .scrolly.stacked { display: flex; flex-direction: column; }
 .scrolly.stacked .graphic { order: -1; align-self: stretch; position: sticky; top: 0; height: auto; z-index: 3; background: var(--paper); padding: 16px 0 8px; border-bottom: 1px solid var(--rule); }
 .scrolly.stacked .steps { z-index: 1; max-width: 420px; margin-top: 0; pointer-events: auto; }
-.scrolly.stacked .step { margin: 0 0 70vh; }
+/* cards 40 px apart: each card becomes current when the previous one reaches the chart (appointments.js), so it is
+   fully visible by then; the last card leaves room for the chart to stay sticky while it is read */
+.scrolly.stacked .step { margin: 0 0 40px; }
 .scrolly.stacked .step:first-child { margin-top: 20vh; }
+.scrolly.stacked .step:last-child { margin-bottom: 55vh; }
 @media (max-width: 699px) {
   /* phones: the chart is too tall to scroll under, so the cards go over it */
   .scrolly.stacked .steps { margin-top: 0; z-index: 4; }

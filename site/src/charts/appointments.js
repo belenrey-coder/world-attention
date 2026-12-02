@@ -267,6 +267,13 @@ export function mountAppointments(root, data) {
     cells.attr("opacity", 0).interrupt("paint").transition("paint").delay((d) => (weekOf(d) / nWeeks) * 1200).duration(200)
       .attr("fill", fillOf).attr("opacity", opacityOf);
   }
+  // the sticky calendar covers the top of the screen: steps follow its bottom edge (scrolly "cover", recomputed on
+  // every sync, so resizes and the calendar growing are followed). The first card is current once fully visible, each
+  // later one as soon as the previous card reaches the calendar; cards are 40 px apart, so the next one is fully
+  // visible by then. Phones (the cards go over the chart): the usual line at the middle of the screen.
+  const graphicEl = scrollyEl.querySelector(".graphic");
+  const phoneNow = () => window.matchMedia("(max-width: 699px)").matches;
+  const coverEdge = () => graphicEl.getBoundingClientRect().bottom;
   scrolly(scrollyEl, (i, dir, { animate }) => {
     if (i < 0 && !st.filled) return; // before the first step: the calendar is still empty
     st.step = Math.max(0, i);
@@ -277,7 +284,7 @@ export function mountAppointments(root, data) {
       st.filled = true;
     }
     paint(animate ? ms(i === 2 ? 600 : 300) : 0);
-  });
+  }, { offset: () => (phoneNow() ? window.innerHeight * 0.5 : coverEdge() + 40), cover: phoneNow() ? null : coverEdge });
 
   // ------------------------------------------------------------------ after: Show the data · Methodology
   after.innerHTML = "";
