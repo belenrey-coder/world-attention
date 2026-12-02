@@ -12,6 +12,8 @@ This is the build contract for the article: every chart, what readers see, what 
 
 **Prologue merged (Belen, Dec. 1).** The Opening and "Most searches stay local" become one continuous prologue with no chapter title or kicker between them. Sequence: map (4 steps) → "The case of Pope Francis was unusual. Over the 18 months analyzed, about 683,000 topics trended somewhere in the 125 countries of the dataset." → "So how often does the whole world search for the same thing?" → guess "What share of trending topics do you think never left their own country?" → the piles (rain, then sorted; step 2 reveals the answer) → "That 1.6% is where the rest of this story lives. The searches that crossed borders did so in four ways:" + the four kinds (one per scroll) + "The rest of this story is about those four." The old closing block after the map ("How often does the whole world… four ways") is removed so the four kinds appear once. No hint before the guess (Kim, Reinecke & Hullman, 2017).
 
+**Headings and chart titles (Belen, Dec. 1).** Each chapter has one heading only, the kind of moment in black bold (Shocks, Appointments, Waves, Rituals; the closing and Your turn keep their names). No numbered kicker and no interpretive tagline. Chart titles describe what the chart shows (what is counted, over what period); interpretation stays in the text and the scroll steps. Percentages in the main text must use the same base as the number next to them; the Shocks chart says "the 30 that reached the most countries", with no percentage.
+
 ## Global rules
 
 **Color.** Two schemes, one job each. Nothing else gets a hue.
@@ -146,24 +148,24 @@ Not built on purpose: a share-of-slots toggle, the per-country localness ranking
 
 ## Chapter 2 · Shocks
 
-Most shocks reach half their countries within an hour: of the 30 widest shocks (about the top 5% of 589), each checked by hand, 23 did. They are 20 deaths, 7 outages, 2 moments of politics or conflict and 1 other (a footballer's on-pitch cardiac arrest).
+Most shocks reach half their countries within an hour: of the top 5% of shocks (the 25 widest, 5% of the estimated 474, ties kept), each checked by hand, 21 did. They are 17 deaths, 7 outages and 1 moment of politics or conflict.
 
 **Data:** `shocks_chart.json` (to be derived from the pipeline's chart\_top60; see open decisions in the build plan): per shock its name, date, type, countries reached (event level), countries within 1 hour, minutes to half, and a curve of countries every 10 minutes for 3 hours, timed from the third country. **Visual:** step-line chart, x = 0 to 3 hours from the third country, y = countries reached (0–125). Context lines #CDD3DA, 1 px. Types (GnBu): death #084081, outage #43A2CA, politics or conflict #5BAA6E, other #8A94A3. Highlighted lines 3 px with direct labels at the right edge.
 
 | Element | Trigger | Behavior | Timing |
 | --- | --- | --- | --- |
 | Scroll step 1 · four stories | Step card at 50% | 26 lines in context grey; four in their type color with labels: ChatGPT down and Pope Francis (tied as the widest, 123 countries; Pope Francis with half in 10 min), Diogo Jota (slow start, then 122), Venezuela (kept spreading) | Lines draw left to right on first entry, 1.2 s |
-| Scroll step 2 · what they were | Step card at 50% | Every line takes its type color; the legend turns into counts (20 deaths, 7 outages, 2 politics or conflict, 1 other). Nothing moves | Color 300 ms |
+| Scroll step 2 · what they were | Step card at 50% | Every line takes its type color; the legend turns into counts (17 deaths, 7 outages, 1 politics or conflict). Nothing moves | Color 300 ms |
 | Hover / tap · nearest line | Pointer near any line (Voronoi), or tap | That line goes 3 px and dark; tooltip: name · type · date · countries in 24 h | 150 ms |
 | Find a shock | Search box ("e.g. Ozzy") | Matching line highlighted, others fade to 15% | 300 ms |
 | Legend as filter | Tap a legend item (after step 2) | Keeps that type in color, fades the rest; tap again to clear | 300 ms |
 | Measure toggle | "Countries reached" / "Share of its final reach" | Only the y-axis rescales (0–125 ↔ 0–100%); lines keep their x positions | 600 ms |
 | Click a line | Click or Enter | Event card: name · type · date and first trending time · countries in 24 h and within 1 hour · minutes to half · ▶ Replay it on the opening map (same encoding as Chapter 0) | Card 300 ms; replay as Chapter 0 |
-| Show the data | Click | 30-row sortable table + CSV | Instant |
+| Show the data | Click | 25-row sortable table + CSV | Instant |
 
 **States.** Default: step 1. Filtered: one type in color. Selected: one line + card. Reset button appears whenever a filter, search or selection is active.
 
-**Keyboard.** Arrow keys move through the 30 lines in order of reach; Enter opens the card; Escape closes. **Reduced motion.** No line drawing; step changes are instant.
+**Keyboard.** Arrow keys move through the 25 lines in order of reach; Enter opens the card; Escape closes. **Reduced motion.** No line drawing; step changes are instant.
 
 Not built on purpose: zoom on the time axis, free re-sorting. The Gemini twist is cut.
 
@@ -315,7 +317,7 @@ Every global moment received one kind: shock, appointment, ritual, or other. Wav
 
 The rule was built and tested in two rounds. A first sample of 100 moments (half flagged as shocks by an earlier version of the rule, half not, drawn with a fixed seed) was labelled blind by hand and used to choose the rule and its threshold: precision 0.81, recall 0.87. A second, untouched sample of 80 moments (40 and 40) tested it: precision 0.70, recall 0.82. A stricter threshold of 0.6 was compared and rejected because it lost too much recall; the threshold was revisited after the test and kept, and that is disclosed. Pooled over both samples (114 non-sport moments, weighted, 95% bootstrap intervals), precision is 0.75 \[0.64–0.86\] and recall 0.89 \[0.81–0.96\]; counting leaked sport moments as errors, precision is 0.71 and recall 0.90. The rule flagged 601 moments, and 589 remain shocks after the hand labels override it; correcting the rule's 601 by its measured precision (0.706) and recall (0.895) gives an estimate of 474 true shocks (95% interval 399–546), so shock counts in the text are approximate. Hand labels override the model for every hand-labelled moment (272). Named examples in the text come only from hand-verified moments or from model confidence above 0.8, which was correct on every case in both samples.
 
-The Shocks chart shows the 30 hand-verified shocks with the widest event reach, about the top 5% of the 589 shocks. Each of the widest candidates was checked by hand; any found to be scheduled or sport was replaced by the next widest until 60 were verified; the chart shows the widest 30: 20 deaths, 7 outages, 2 moments of politics or conflict and 1 other. Four outage events combine two or more of these moments (searches for an alternative, or for a service that failed with another, while it was down), so the 589 shocks are 584 events. Because the checked set is the widest shocks, not a random sample, the chart describes the largest shocks, not all of them.
+The Shocks chart shows the 25 hand-verified shocks with the widest event reach: the top 5% of the estimated 474 (25 of the 589 shocks; ties at the cutoff kept). Each of the widest candidates was checked by hand; any found to be scheduled or sport was replaced by the next widest until 60 were verified; the chart shows the widest 25: 17 deaths, 7 outages and 1 moment of politics or conflict. Four outage events combine two or more of these moments (searches for an alternative, or for a service that failed with another, while it was down), so the 589 shocks are 584 events. Because the checked set is the widest shocks, not a random sample, the chart describes the largest shocks, not all of them.
 
 **Waves** are topics that trended in 15 or more countries in at least 3 separate months, excluding sport, athletes and rituals: 360 candidates when they were labelled (353 under the final rule). The same model sorted all 360 into categories, and a stratified sample of 40 was labelled by hand: 23 (57%, 95% interval 45–70%) were real recurring stories; the rest were always-on queries, misgrouped names or athletes. The chapter shows 18 stories checked by hand as recurring, taken from the top of the list ranked by months with 15 or more countries, so it favors long-running stories. What brought each story back comes from hand-written notes. A fair baseline was computed for speed: across the 851 non-sport moments that reached 50 or more countries within 72 hours, the median moment took 12 hours to reach half its countries; shocks took 0.8 hours, appointments 2.8, wave returns 3.7 and everything else 17.7. Waves are therefore defined by recurrence, not by speed.
 
@@ -324,7 +326,7 @@ The Shocks chart shows the 30 hand-verified shocks with the widest event reach, 
 ### 5. What was checked by hand
 
 - 180 moments labelled blind as scheduled, unscheduled or sport, in two samples, to build and test the shock rule (272 hand-labelled moments in all override the model).
-- The 60 widest shocks (the 30 in the Shocks chart) and their types; every event group shown in a chart, topic by topic.
+- The 60 widest shocks (the 25 in the Shocks chart) and their types; every event group shown in a chart, topic by topic.
 - The Pope Francis event, country by country: 21 local-language titles found in the same refreshes were added as their 13 whole topics, the same rule as other events; the counts became 22 / 67 / 114 / 123.
 - 40 wave candidates, the 18 charted stories and their notes.
 - 60 holiday topics; the search titles and time zones in the Opening; the non-sport events in the Appointments comparison.
@@ -343,7 +345,7 @@ About 30 alternatives were compared on the real charts before choosing. Rainbow 
 
 - **Opening, map and squares.** The map answers where; the squares answer how many and how fast. One square per country per refresh turns a count into a length, which is read more accurately than color or area (Cleveland & McGill, 1984); map and squares are linked (Becker & Cleveland, 1987).
 - **Most searches stay local, piles of real searches.** Three shares (84.9%, 13.5%, 1.6%) as piles whose heights are the shares, filled with a fixed random sample of real searches, so readers see that each share is made of real things. Area alone is a weak channel, so each pile prints its exact number. Alternatives compared: waffle grids, nested squares, a single paragraph.
-- **Shocks, 30 step lines. All 30 shocks as spread curves**, a few highlighted and the rest grey: the grey lines give the distribution, the highlighted ones carry the story. Thirty is about the top 5% of shocks, few enough for every line to stay readable; all were verified by hand. Lines are timed from the third country, so one early feed does not decide the shape. A toggle re-encodes the y-axis as share of final reach to compare speed regardless of size. Alternatives compared: speed-versus-reach scatter, the 30 over time, composition squares, small multiples.
+- **Shocks, 25 step lines. All 25 shocks as spread curves**, a few highlighted and the rest grey: the grey lines give the distribution, the highlighted ones carry the story. Twenty-five is the top 5% of the estimated 474 shocks (ties at the cutoff kept), few enough for every line to stay readable; all were verified by hand. Lines are timed from the third country, so one early feed does not decide the shape. A toggle re-encodes the y-axis as share of final reach to compare speed regardless of size. Alternatives compared: speed-versus-reach scatter, the 25 over time, composition squares, small multiples.
 - **Appointments, a calendar.** The pattern is weekly, so days are laid out as weeks with Monday to Sunday in rows; weekends and match nights appear as stripes. Two measures are offered because Trending Now favors spikes: number of events (inflated by football) and widest reach (fairer). The comparison asks readers to guess the Oscars' reach before revealing it (Kim, Reinecke & Hullman, 2017).
 - **Waves, Iran, two returns and a ridgeline.** One story up close, then two returns on the same clock and encoding as the Shocks chart, then 18 stories on one shared month axis. The ridgeline was chosen over small multiples and a heatmap because the point is shape (they keep coming back) and a shared axis lines up returns across stories (Wilke, 2019).
 - **Rituals, map, usual day and holiday circle.** The weather map shows the habit travelling west with the sun. The usual day is a straight 24-hour line, which reads as well as or better than a radial clock for daily patterns (Waldner, Diehl, Gračanin, Splechtna, Delrieux & Matković, 2020), drawn over the day-by-hour grid it averages. Holidays start on a circle because the year is a cycle, then unroll into two stacked timelines so the two years can be compared by position (juxtaposition rather than overlap).
@@ -368,7 +370,7 @@ Motion respects the reader's reduced-motion setting: steps cut to their end stat
 
 ### 10. Biases and limits
 
-Every visualization, and every method, is biased. Each country counts once, whatever its population. Trending Now rewards sudden spikes, so football (a new search every match) may look more dominant than it is and slow stories are undercounted. Feeds that refresh less often catch fewer short trends. Topic grouping misses variants (recall 0.642); model labels can be wrong (shock precision 0.71–0.75); the 15-country cutoff is editorial; the 18 waves favor long-running stories; the 30 shocks are the widest, not a random sample. How a chart is framed shapes what readers conclude (Hullman & Diakopoulos, 2011), so each chart states what it cannot show.
+Every visualization, and every method, is biased. Each country counts once, whatever its population. Trending Now rewards sudden spikes, so football (a new search every match) may look more dominant than it is and slow stories are undercounted. Feeds that refresh less often catch fewer short trends. Topic grouping misses variants (recall 0.642); model labels can be wrong (shock precision 0.71–0.75); the 15-country cutoff is editorial; the 18 waves favor long-running stories; the 25 shocks are the widest, not a random sample. How a chart is framed shapes what readers conclude (Hullman & Diakopoulos, 2011), so each chart states what it cannot show.
 
 ### 11. Reproducibility
 

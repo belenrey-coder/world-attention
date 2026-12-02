@@ -1,4 +1,4 @@
-// Chapter 2 · Shocks (docs/SPEC.md, Chapter 2): the 30 widest shocks as step lines, x = 0 to 3 hours from the third
+// Chapter 2 · Shocks (docs/SPEC.md, Chapter 2): the top 5% of shocks (25, ties kept) as step lines, x = 0 to 3 hours from the third
 // country, y = countries reached. Five steps, only color changes: 1 all grey; 2 deaths, 3 outages, 4 politics or
 // conflict in their color; 5 the widest of each type, labelled. The legend filter and the measure toggle unlock at 5.
 import * as d3 from "d3";
@@ -15,7 +15,7 @@ const WIDEST = [
   { name: "ChatGPT", date: "2025-01-23", note: "120 of its 123 countries within an hour" },
   { name: "Venezuela", date: "2026-01-03", note: "55 countries in the first hour, 119 within a day" },
 ];
-// steps 2-4 color their types: deaths; outages; politics or conflict and the one other (Edoardo Bove)
+// steps 2-4 color their types: deaths; outages; politics or conflict (and "other", when the set has one)
 const STEP_TYPE = { 1: ["death"], 2: ["outage"], 3: ["politics or conflict", "other"] };
 const LAST = 4; // step 5
 

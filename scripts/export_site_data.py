@@ -341,9 +341,8 @@ def build_local():
 SHOCK_TYPES = ["death", "outage", "politics or conflict", "other"]
 
 
-# event-card descriptions (Belen, Dec. 1, 2026): from each event's searches, topics and hand labels; four from news
-# reports: Diogo Jota (CNN, Sky Sports), Chuck Norris (NPR, CNN), El Mencho (CNN, NPR), Edoardo Bove (CBS Sports,
-# beIN Sports). Keyed by moment id.
+# event-card descriptions (Belen, Dec. 1, 2026): from each event's searches, topics and hand labels; two from news
+# reports: Diogo Jota (CNN, Sky Sports), Chuck Norris (NPR, CNN). Keyed by moment id.
 SHOCK_DESCRIPTIONS = {
     461851: "ChatGPT stopped responding; 120 countries were searching for it within an hour. Many searched for Gemini instead.",
     671190: "The Vatican announced that Pope Francis had died; searches turned to his death, his last appearance and the election of the next pope.",
@@ -370,19 +369,15 @@ SHOCK_DESCRIPTIONS = {
     735702: "Spotify stopped working; searches asked “is spotify down” and “spotify not working”, starting in Europe.",
     626989: "Dawson’s Creek actor James Van Der Beek died; searches mentioned colorectal cancer.",
     457829: "Call of Duty co-creator Vince Zampella died in a car crash; searches mentioned a Ferrari 296 GTS.",
-    661738: "Julian McMahon, of Nip/Tuck and Charmed, died; searches mentioned cancer.",
-    611447: "Mexico’s army killed Nemesio Oseguera Cervantes, “El Mencho”, leader of the Jalisco New Generation Cartel; searches mentioned Jalisco, Puerto Vallarta and cartel violence.",
-    440681: "OnlyFans owner Leonid Radvinsky died; searches asked the cause.",
-    525056: "Actor Robert Duvall died; searches recalled Tom Hagen and Apocalypse Now and named Luciana Pedraza.",
-    439741: "Fiorentina’s Edoardo Bove collapsed from cardiac arrest during a match against Inter; the game was abandoned and he survived.",
 }
 
-SHOCKS_SHOWN = 30  # the Shocks chart: the 30 widest hand-verified shocks by event reach (Belen, Dec. 1)
+SHOCKS_SHOWN = 24  # the Shocks chart: the top 5% of the estimated 474 shocks (23.7 -> 24) by event reach, ties at the
+                   # 24th kept (Spotify, James Van Der Beek and Vince Zampella at 91 countries -> 25 shown) (Belen, Dec. 1)
 
 
 def build_shocks():
-    """The 30 widest chart shocks by event reach (from shocks.json chart_top60, hand-verified; every shock tied with
-    the 30th is kept), aggregated: name, type, date, event reach, within
+    """The widest chart shocks by event reach, the top 5% of the estimated true shocks (from shocks.json chart_top60,
+    hand-verified; every shock tied with the last is kept), aggregated: name, type, date, event reach, within
     1 hour, minutes to half, a 10-minute curve for 3 hours timed from the third country, and each country's minutes
     from the first trend (for the replay on the opening map). Reads shocks.json locally; does not publish it."""
     import re
@@ -422,7 +417,7 @@ def build_shocks():
         })
     rows.sort(key=lambda r: (-r["countries_24h"], -r["within_1h"]))
     cut = rows[SHOCKS_SHOWN - 1]["countries_24h"]
-    rows = [r for r in rows if r["countries_24h"] >= cut]  # the 30 widest, plus any tied with the 30th
+    rows = [r for r in rows if r["countries_24h"] >= cut]  # the 24 widest, plus any tied with the 24th
     missing = [r["label"] for r in rows if not r["description"]]
     assert not missing, f"no description for {missing}"
     counts = {k: sum(r["type"] == k for r in rows) for k in SHOCK_TYPES}
@@ -804,23 +799,23 @@ def build_wrapped():
     best_local = max(full, key=lambda c: c["local_share"])
     # weather "today" phrasing only ("weather tomorrow" is cut from the article)
     today_phr = {r["country"]: r["top_phrasing"] for r in load(STORY / "two_clocks.json")["cases"]["weather_today"]["countries"]}
-    # "biggest shocks joined" counts the same 30 as the Shocks chart (shocks_chart.json, built first; Belen, Dec. 1)
-    chart30 = {r["id"]: r for r in load(OUT / "shocks_chart.json")["shocks"]}
-    _n = collections.Counter(r["label"] for r in chart30.values())
+    # "biggest shocks joined" counts the same shocks as the Shocks chart (25) (shocks_chart.json, built first; Belen, Dec. 1)
+    chart_set = {r["id"]: r for r in load(OUT / "shocks_chart.json")["shocks"]}
+    _n = collections.Counter(r["label"] for r in chart_set.values())
     _mon = ["Jan.", "Feb.", "March", "April", "May", "June", "July", "Aug.", "Sept.", "Oct.", "Nov.", "Dec."]
     def shock_name(r):  # repeated names (four ChatGPT outages) are told apart by date
         y, mo, d = r["date"].split("-")
         return f'{r["label"]} ({_mon[int(mo) - 1]} {int(d)}, {y})' if _n[r["label"]] > 1 else r["label"]
     for cc, c in cards.items():
         sh = c["shocks"]
-        joined30 = [chart30[x["moment_id"]] for x in sh["chart_shocks_joined"] if x["moment_id"] in chart30]
-        top_shocks = sorted(joined30, key=lambda r: (-r["countries_24h"], -r["within_1h"]))[:3]
+        joined_set = [chart_set[x["moment_id"]] for x in sh["chart_shocks_joined"] if x["moment_id"] in chart_set]
+        top_shocks = sorted(joined_set, key=lambda r: (-r["countries_24h"], -r["within_1h"]))[:3]
         out = {
             "iso2": cc, "name": c["country_name"], "low_data": c["low_data"],
             "local_share": c["local_share"], "local_rank": c["local_share_rank"], "local_rank_of": c["local_share_rank_of"],
             "local_top5": [x["name"] for x in c["uniquely_local_top5"]],
             "global_joined": sh["global_moments_joined"], "global_total": sh["global_moments"],
-            "shocks_joined": len(joined30), "shocks_total": len(chart30),
+            "shocks_joined": len(joined_set), "shocks_total": len(chart_set),
             "biggest_shocks": [{"name": shock_name(x), "date": x["date"], "countries": x["countries_24h"]} for x in top_shocks],
             "first3_share": sh["first3_share"], "first3_rank": sh["first3_share_rank_without_low_data"],
             "first3_rank_of": sh["first3_share_rank_of"], "feed_minutes": sh["feed_median_minutes_between_starts"],
