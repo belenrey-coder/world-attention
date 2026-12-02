@@ -217,28 +217,46 @@ Open: the comparison chart may be replaced (board 3e option A: the 20 widest sch
 
 **Comparison (replaces the guess-first bars).** Three groups on one axis of countries reached (0–125), widest first in each: Football (the 5 widest matches), Other sport (the 5 widest), Everything else (the 5 widest: ceremonies, elections, launches, religion). Bars in PuBu; group names as labels, no league or nationality in the text. Guess first stays: "The most-searched football match, \[match, date\], trended in \[N\] countries. How many searched the Oscars 2026?" Reveal: the three groups, the Oscars bar marked with the reader's guess. No "typical match" line. Takeaway in the reveal text: football leads the appointments.
 
+**Appointments v2.1 (Belen, Dec. 1).** Years: back to the previous format (a separate year row above the months), not "Jan 2025" inside the month labels; keep the January 1 rules. Selection outline on a day: white (2 px), not black. Leader lines to the conclave, Oscars and inauguration: white, 1.5 px, drawn over the tiles (not in the gaps) from the label straight down to the day, with a 0.5 px grey (#5B6675) edge so they stay visible on pale and hatched tiles.
+
 ## Chapter 4 · Waves
 
-What makes a wave is that it comes back, and each return can build slowly or break at once: of 851 moments that reached 50+ countries, about 1 in 7 was a shock, and the typical one took 12 hours to reach half its countries.
+What makes a wave is that it comes back, and each return can build slowly or break at once. (Waves v2, below, supersedes this chapter's data line and table: the chapter shows the ridgeline only.)
 
-**Data:** `waves_daily.json` (Iran: countries per day, gap days, top searches per day), `waves_speed.json` (two returns on one clock: Syria / fall of Assad and Iran / US strikes, 10-minute curves, pre-trigger countries removed), `waves_chart.json` (18 stories in 3 groups, countries per month for 19 months, month coverage with days collected, notes and labels per peak). **Visuals:** (1) Iran daily area, PuBu; (2) two-returns line chart, same encoding as Shocks (x = hours from the third country), lines in GnBu deep blue (Iran) and teal (Syria); (3) article-level sentence; (4) ridgeline, 18 rows on one month axis, groups in GnBu: crises and politics #0868AC, stars #2E9A8C, tech and companies #5BAA6E.
+**Data:** `waves_chart.json` (18 stories in 3 groups, countries per month for 19 months, month coverage with days collected, notes and labels per peak). The Iran and two-returns files are no longer exported. **Visual:** ridgeline, 18 rows on one month axis, groups in GnBu: crises and politics #0868AC, celebrities #2E9A8C, tech and companies #5BAA6E.
 
 | Element | Trigger | Behavior | Timing |
 | --- | --- | --- | --- |
-| Iran daily | Enters view | Area draws left to right; hatched gap days; label "January 2026 had only 5 days of data" | 1.2 s |
-| Hover / tap a day (Iran) | Pointer or tap | Tooltip: date · countries · top 3 searches that day | 150 ms |
-| Two returns | Enters view | Syria line draws, then Iran; labels "spread over half a day" and "50 countries within the hour" | 1 s each, 300 ms apart |
 | Ridgeline step 1 | Step card at 50% | All 18 rows as pale fills in their group color with outlines | Rows fade in top to bottom, 40 ms stagger |
-| Step 2 · crises | Step card at 50% | Crises rows fill in blue; others stay pale; one label per lit row (e.g. "Israel–Iran war · 113") | 300 ms |
-| Step 3 · stars | Step card at 50% | Stars rows fill in teal; shaded band "awards season" Jan–Mar 2025 and Jan–Mar 2026 | 300 ms |
+| Step 2 · crises | Step card at 50% | Crises rows fill in blue; others stay pale; one label per lit row (e.g. "Israel–Iran war, US strikes · 113") | 300 ms |
+| Step 3 · celebrities | Step card at 50% | Celebrities rows fill in teal; shaded band "awards season" Jan–Mar 2025 and Jan–Mar 2026 | 300 ms |
 | Step 4 · tech | Step card at 50% | Tech rows fill in green; band "January 2025" | 300 ms |
 | Hover a row | Pointer | Row outline darkens; tooltip at the nearest month: story · month · countries · what brought it back (from notes) | 150 ms |
 | Tap a row | Click, tap or Enter | Row opens in place to a daily bar chart of that story with facts of its biggest return; rows below slide down; tap again or Escape to close | 400 ms open/close |
-| Group filter | Show only: crises and politics · stars · tech and companies | Same as the step states, reader-controlled; "All" resets | 300 ms |
+| Group filter | Show only: crises and politics · celebrities · tech and companies | Same as the step states, reader-controlled; "All" resets | 300 ms |
 
 **Partial months.** Hatched with a label of their days: Nov 2024 4/30, Sep 2025 21/30, Dec 2025 28/31, Jan 2026 5/31, May 2026 17/31 (the archive ends May 17). Values there are lower bounds; the note says so.
 
 **States.** Default ridgeline: step 1 (all pale). One row open at a time. **Keyboard.** Up and down arrows move between rows; Enter opens; left and right move through months in a focused row. **Reduced motion.** No drawing or stagger; open rows appear without sliding.
+
+### Waves v2 (Belen, Dec. 1)
+
+**Intro (Belen's text, small fixes only).** "Waves are trending topics that don't have a single spike like shocks or appointments. In contrast, these topics kept coming back during the 18 months covered. The ones shown here fall into three groups: crises and politics, celebrities and tech companies. Because some of these stories unfold slowly over days, each return can also be slow."
+
+**Removed.** The Iran daily chart and the two-returns chart. The chapter goes straight to the ridgeline.
+
+**Ridgeline.** Title: "Some recurring stories: countries reached each month". Subtitle: "Number of countries where each story trended at least once each month." Group label "Stars" becomes "Celebrities" (to match the text). Step cards activate when the card's top edge crosses the middle of the screen (50%).
+
+**Step texts (Belen's text, small fixes only).**
+
+1. "These are some stories that came back several times during the 18-month period analyzed. Each row is one story and each peak, a month when it reached more countries."
+2. "The widest returns were political conflicts and crises: the Israel–Iran war, the fall of Assad, the US operation in Venezuela."
+3. "Then celebrities came back together, especially in awards season."
+4. "Finally, tech also had its own peaks. For example, in January 2025, DeepSeek shook Nvidia, Samsung launched the S25 and Nintendo revealed the Switch 2."
+
+**Peak labels.** Replace vague labels (e.g. "viral video", "controversy", "outage", "earnings", "price and date", "files released", "US operation", "comeback album") with specific ones of 2–5 words that name what happened, sourced from the hand-written notes, the month's searches or Wikidata; proposed list approved before insertion.
+
+**Peak labels, approved (Belen, Dec. 1).** One per story, at its widest month; the peak month's tooltip says the same. Crises and politics: Iran (Jun 2025) "Israel–Iran war, US strikes"; Venezuela (Jan 2026) "US captures Maduro" (CNN, Al Jazeera); Syria (Dec 2024) "Fall of Assad"; Jeffrey Epstein (Feb 2026) "Justice Dept. releases Epstein files"; Emmanuel Macron (May 2025) "Plane-door video with Brigitte Macron". Celebrities: BTS (Mar 2026) "Arirang album release"; Demi Moore (Jan 2025) "Golden Globe for The Substance"; Shakira (Feb 2025) "Grammys, hospitalization, Rio show"; Justin Bieber (Apr 2026) "Coachella headliner"; Sabrina Carpenter (Feb 2025) "At the Grammys"; Dua Lipa (May 2026) "Lawsuit against Samsung"; Ariana Grande (Jun 2025) no label. Tech and companies: Samsung (Feb 2026) "Galaxy S26 Ultra launch"; Nintendo Switch 2 (Apr 2025) "Price reveal, preorders open"; Nvidia stock (Jan 2025) "Stock falls on DeepSeek"; Grok (Jun 2025) no label; OpenAI (Apr 2026) "ChatGPT outage"; Meta (Dec 2024) "Facebook, Instagram, WhatsApp down". The Waves Methodology panel adds: "Labels appear only where the cause of a peak is documented in the searches or in news reports."
 
 ## Chapter 5 · Rituals
 
@@ -370,7 +388,7 @@ About 30 alternatives were compared on the real charts before choosing. Rainbow 
 - **Most searches stay local, piles of real searches.** Three shares (84.9%, 13.5%, 1.6%) as piles whose heights are the shares, filled with a fixed random sample of real searches, so readers see that each share is made of real things. Area alone is a weak channel, so each pile prints its exact number. Alternatives compared: waffle grids, nested squares, a single paragraph.
 - **Shocks, 25 step lines. All 25 shocks as spread curves**, a few highlighted and the rest grey: the grey lines give the distribution, the highlighted ones carry the story. Twenty-five is the top 5% of the estimated 474 shocks (ties at the cutoff kept), few enough for every line to stay readable; all were verified by hand. Lines are timed from the third country, so one early feed does not decide the shape. A toggle re-encodes the y-axis as share of final reach to compare speed regardless of size. Alternatives compared: speed-versus-reach scatter, the 25 over time, composition squares, small multiples.
 - **Appointments, a calendar.** The pattern is weekly, so days are laid out as weeks with Monday to Sunday in rows; weekends and match nights appear as stripes. Two measures are offered because Trending Now favors spikes: number of events (inflated by football) and widest reach (fairer). The comparison asks readers to guess the Oscars' reach before revealing it (Kim, Reinecke & Hullman, 2017).
-- **Waves, Iran, two returns and a ridgeline.** One story up close, then two returns on the same clock and encoding as the Shocks chart, then 18 stories on one shared month axis. The ridgeline was chosen over small multiples and a heatmap because the point is shape (they keep coming back) and a shared axis lines up returns across stories (Wilke, 2019).
+- **Waves, a ridgeline.** 18 stories on one shared month axis. The ridgeline was chosen over small multiples and a heatmap because the point is shape (they keep coming back) and a shared axis lines up returns across stories (Wilke, 2019).
 - **Rituals, map, usual day and holiday circle.** The weather map shows the habit travelling west with the sun. The usual day is a straight 24-hour line, which reads as well as or better than a radial clock for daily patterns (Waldner, Diehl, Gračanin, Splechtna, Delrieux & Matković, 2020), drawn over the day-by-hour grid it averages. Holidays start on a circle because the year is a cycle, then unroll into two stacked timelines so the two years can be compared by position (juxtaposition rather than overlap).
 - **Closing, two clocks.** One dot per country, one row per country from east to west, and one toggle between world time and local time. Only the time axis changes, so the same marks show shocks aligning on the world's clock and rituals aligning on each country's own.
 - **Your turn, a time machine and a country card.** Every hour of the archive on the same map encoding, then a card for the reader's own country.

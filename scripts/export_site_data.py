@@ -566,6 +566,31 @@ def _note_months(notes, months):
     return out
 
 
+# Waves v2 (Belen, Dec. 1): the peak label of each story, specific and sourced; None = no label (the cause of the
+# peak is not documented in the searches or in news reports). Sources: the hand-written notes, the month's searches,
+# news reports (Venezuela: CNN, Al Jazeera).
+WAVE_PEAK_LABELS = {
+    "Iran": "Israel–Iran war, US strikes",
+    "Venezuela (Nicolás Maduro)": "US captures Maduro",
+    "Syria": "Fall of Assad",
+    "Jeffrey Epstein": "Justice Dept. releases Epstein files",
+    "Emmanuel Macron": "Plane-door video with Brigitte Macron",
+    "BTS": "Arirang album release",
+    "Demi Moore": "Golden Globe for The Substance",
+    "Shakira": "Grammys, hospitalization, Rio show",
+    "Justin Bieber": "Coachella headliner",
+    "Sabrina Carpenter": "At the Grammys",
+    "Dua Lipa": "Lawsuit against Samsung",
+    "Ariana Grande": None,
+    "Samsung": "Galaxy S26 Ultra launch",
+    "Nintendo Switch 2": "Price reveal, preorders open",
+    "Nvidia stock": "Stock falls on DeepSeek",
+    "Grok": None,
+    "OpenAI": "ChatGPT outage",
+    "Meta": "Facebook, Instagram, WhatsApp down",
+}
+
+
 def build_waves():
     import pandas as pd
     sp = load(STORY / "waves_speed.json")
@@ -575,41 +600,8 @@ def build_waves():
     series = {x["story"]: x["countries_per_day"] for x in sp["daily_series"]}
     months = ch["months"]
 
-    # ---- Iran, day by day, with its top searches
-    iran = next(x for x in ch["stories"] if x["story"] == "Iran")
-    t = pd.read_parquet(INTERIM / "topics.parquet", columns=["topic_id", "country_code", "level", "start_time_utc", "query_raw"],
-                        filters=[("topic_id", "in", iran["topic_ids"])])
-    t = t[t.level == "country"]
-    t["day"] = t.start_time_utc.dt.strftime("%Y-%m-%d")
-    t["q"] = t.query_raw.astype(str).str.strip().str.lower()
-    top = (t.groupby(["day", "q"]).country_code.nunique().reset_index().sort_values(["day", "country_code"], ascending=[True, False])
-           .groupby("day").head(3).groupby("day").q.apply(list).to_dict())
-    write("waves_daily.json", {
-        "note": "Iran: countries whose national feed had any Iran topic trending (Iran and Iran–Israel war merged), "
-                "per UTC day, with the day's top 3 searches (by countries). gap = collection gap day (a lower bound).",
-        "story": "Iran", "topics": iran["topics"],
-        "takeaway": "Iran kept coming back: its widest day reached " + str(max(series["Iran"])) + " countries.",
-        "days": [{"date": d_, "countries": c, "gap": d_ in gap, "searches": top.get(d_, [])}
-                 for d_, c in zip(days, series["Iran"])]})
-
-    # ---- two returns on one clock
     br = sp["biggest_returns"]
-    pick = {"Syria": next(x for x in br if x["story"] == "Syria"),
-            "Iran": next(x for x in br if x["story"].startswith("Iran (US strikes"))}
-    lab = {"Syria": "Syria, the fall of Assad (Dec. 7, 2024)", "Iran": "Iran, the US strikes (June 22, 2025)"}
-    b50 = sp["baseline"]["50_plus"]
-    write("waves_speed.json", {
-        "note": "Two returns on one clock: cumulative new countries from the third new country's first trend "
-                "(minutes; every 10 min to 6 h, then hourly), up to 24 hours. Countries already searching the story in "
-                "the 24 hours before are left out (already_trending). Baseline: every non-sport moment reaching 50+ "
-                "countries within 72 hours.",
-        "returns": [{"key": k, "label": lab[k], "start_utc": v["start_utc"], "already_trending": v["already_trending"],
-                     "total_72h": v["total_72h"], "at_1h": v["at_1h"], "at_24h": v["at_24h"], "hours_to_half": v["hours_to_half"],
-                     "curve": [c for c in v["curve"] if c[0] <= 24 * 60]} for k, v in pick.items()],
-        "baseline": {"moments_50_plus": b50["all"]["n"], "shocks": b50["shocks"]["n"],
-                     "shock_share": round(b50["shocks"]["n"] / b50["all"]["n"], 3),
-                     "median_hours_to_half": b50["all"]["hours_to_half"]["median"]},
-        "takeaway": "When Damascus fell, searches spread over half a day; when the United States struck Iran, 50 countries were searching within the hour."})
+    # (Waves v2: the Iran daily chart and the two-returns chart are removed; their files are no longer exported)
 
     # ---- the ridgeline: 18 stories
     cov = {m: [c["days_collected"], c["days"]] for m, c in ch["month_coverage"].items()}
@@ -625,7 +617,13 @@ def build_waves():
                 drivers[mo] = f"biggest moment: {ret[mo]['biggest_moment']['topic']}"
         best = max((r for r in br if r["story"] == x["story"] or r["story"].startswith(x["story"] + " (")),
                    key=lambda r: r["total_72h"], default=None)
-        peak_label = mn.get(x["peak_month"]) or x["story"]
+        assert x["story"] in WAVE_PEAK_LABELS, f"no approved peak label for {x['story']}"
+        peak_label = WAVE_PEAK_LABELS[x["story"]]
+        # the peak month's tooltip says the same as its label (and nothing when the cause is undocumented)
+        if peak_label:
+            drivers[x["peak_month"]] = peak_label
+        else:
+            drivers.pop(x["peak_month"], None)
         stories.append({
             "story": x["story"], "group": GROUP_KEY[x["group"]], "topics": x["topics"],
             "countries_per_month": x["countries_per_month"], "months_15plus": x["months_15plus"],
@@ -642,8 +640,8 @@ def build_waves():
                 "partial months are lower bounds. drivers = what brought it back that month (hand-written notes, else "
                 "the month's biggest moment). daily = countries per UTC day (follows days).",
         "months": months, "coverage": cov, "days": days, "gap_days": sorted(gap),
-        "groups": {"crises": "crises and politics", "stars": "stars", "tech": "tech and companies"},
-        "takeaway": "Eighteen stories the world kept returning to: wars and crises came back with unscheduled news; stars returned together in awards season.",
+        "groups": {"crises": "crises and politics", "stars": "celebrities", "tech": "tech and companies"},
+        "takeaway": "Eighteen stories the world kept returning to: wars and crises came back with unscheduled news; celebrities returned together in awards season.",
         "stories": stories})
 
 

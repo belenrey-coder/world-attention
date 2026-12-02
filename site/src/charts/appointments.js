@@ -77,15 +77,11 @@ export function mountAppointments(root, data) {
       H = top + 7 * c + 22;
       gAxis.selectAll("*").remove();
       WD.forEach((w, i) => { if (i % 2 === 0) gAxis.append("text").attr("x", left - 6).attr("y", top + i * c + c * 0.7).attr("text-anchor", "end").attr("font-size", 10).attr("fill", N.muted).text(w); });
-      // months under the grid; the first month and every January carry the year ("Nov 2024", "Jan 2025")
-      const first = d3.utcMonth.floor(new Date(days[0].date));
-      d3.utcMonths(first, new Date(days[days.length - 1].date)).forEach((m, i) => {
-        const withYear = i === 0 || m.getUTCMonth() === 0;
-        const label = d3.utcFormat(withYear ? "%b %Y" : "%b")(m);
-        // the first month starts mid-week: its label ends under the first column (into the left margin)
-        const x = i === 0 ? left + c - g : left + d3.utcMonday.count(t0, d3.utcMonday.ceil(m)) * c;
-        gAxis.append("text").attr("x", x).attr("y", top + 7 * c + 13).attr("font-size", 10).attr("text-anchor", i === 0 ? "end" : "start")
-          .attr("fill", withYear ? N.ink : N.muted).attr("font-weight", withYear ? 700 : 400).text(label);
+      // months under the grid (month names only); the years are their own row, over the January 1 rules (v2.1)
+      d3.utcMonths(new Date(days[0].date), new Date(days[days.length - 1].date)).forEach((m) => {
+        const x = left + d3.utcMonday.count(t0, d3.utcMonday.ceil(m)) * c;
+        gAxis.append("text").attr("x", x).attr("y", top + 7 * c + 13).attr("font-size", 10).attr("fill", N.muted)
+          .text(d3.utcFormat("%b")(m));
       });
       // a thin rule at each January 1, in the gap before the week that contains it, with the year above it
       d3.utcYears(d3.utcYear.ceil(new Date(days[0].date)), new Date(days[days.length - 1].date)).forEach((yr) => {
@@ -136,7 +132,7 @@ export function mountAppointments(root, data) {
     return SH[Math.max(0, binOf(value(d)))];
   }
   function outlineOf(d) {
-    if (st.hover && st.hover.date === d.date) return N.ink;
+    if (st.hover && st.hover.date === d.date) return N.paper; // the selected day: a white 2 px outline (v2.1)
     if (st.step === 2 && !st.touched) return (d.widest && d.widest.reach >= 100) ? N.ink : null;
     if (st.step === 3 && !st.touched) return d.events_no_sport > 0 ? N.ink : null;
     return null;
@@ -177,14 +173,13 @@ export function mountAppointments(root, data) {
       if (showAvg) gNotes.append("text").attr("x", rx).attr("y", ry(0) - 13).attr("font-size", 9).attr("fill", N.muted).text("per day, avg");
     }
     if (st.step >= 3 || st.unlocked) {
-      // labels in the margin above the calendar; the leader runs down the gap after the day's column (so it covers
-      // no square) to the day, which is outlined (phones: no labels)
+      // labels in the margin above the calendar; the leader (white, 1.5 px, with a 0.5 px grey edge so it shows on
+      // pale and hatched tiles) runs over the tiles straight down to the day's center (v2.1; phones: no labels)
       if (!phone) days.filter((d) => LABELLED[d.date]).forEach((d) => {
         const p = pos(d);
-        const lx = p.x + p.s + p.g / 2;
-        gNotes.append("line").attr("x1", lx).attr("x2", lx).attr("y1", 16).attr("y2", p.y + p.s / 2).attr("stroke", N.ink).attr("stroke-width", 0.75);
-        gNotes.append("line").attr("x1", lx).attr("x2", p.x + p.s).attr("y1", p.y + p.s / 2).attr("y2", p.y + p.s / 2).attr("stroke", N.ink).attr("stroke-width", 0.75);
-        gNotes.append("rect").attr("x", p.x + 0.5).attr("y", p.y + 0.5).attr("width", p.s - 1).attr("height", p.s - 1).attr("fill", "none").attr("stroke", N.ink);
+        const lx = p.x + p.s / 2, y2 = p.y + p.s / 2;
+        gNotes.append("line").attr("x1", lx).attr("x2", lx).attr("y1", 16).attr("y2", y2 + 0.5).attr("stroke", N.muted).attr("stroke-width", 2.5);
+        gNotes.append("line").attr("x1", lx).attr("x2", lx).attr("y1", 16.5).attr("y2", y2).attr("stroke", N.paper).attr("stroke-width", 1.5);
         gNotes.append("text").attr("x", lx).attr("y", 12).attr("text-anchor", "middle")
           .attr("font-size", 10).attr("font-weight", 700).attr("fill", N.ink).text(LABELLED[d.date]);
       });

@@ -1,200 +1,14 @@
-// Chapter 4 · Waves (docs/SPEC.md, Chapter 4): Iran day by day, two returns on one clock, and an 18-row ridgeline of
-// the stories the world kept returning to (scroll steps light one group at a time; then hover, open, filter).
+// Chapter 4 · Waves (docs/SPEC.md, Chapter 4 and "Waves v2"): an 18-row ridgeline of the stories the world kept
+// returning to (scroll steps light one group at a time; then hover, open, filter).
 import * as d3 from "d3";
-import { scrolly, onEnterView } from "../lib/scrolly.js";
+import { scrolly } from "../lib/scrolly.js";
 import { createTooltip } from "../lib/tooltip.js";
 import { showTheData } from "../lib/table.js";
 import { keyNav, ms, reducedMotion, onEscape, liveRegion } from "../lib/a11y.js";
 import { pubu, gnbu, neutral, hatchPattern } from "../lib/colors.js";
 
-const fmtDay = d3.utcFormat("%a, %B %-d, %Y");
 const fmtMonth = d3.utcFormat("%B %Y");
 const shortMonth = d3.utcFormat("%b");
-
-// ==================================================================== Iran, day by day
-export function mountIran(root, data) {
-  const P = pubu();
-  const N = neutral();
-  const days = data.days.map((d) => ({ ...d, t: new Date(d.date) }));
-  root.innerHTML = `
-    <p class="chart-title">Countries searching for Iran, by day</p>
-    <p class="chart-sub">Countries where any search about Iran trended, each day. Hover or tap a day to see what people searched; hatched days had gaps in the data.</p>
-    <div class="ir-svg"></div>`;
-  const wrap = root.querySelector(".ir-svg");
-  const svg = d3.select(wrap).append("svg").attr("role", "img")
-    .attr("aria-label", `${data.takeaway} Area chart of countries per day, November 2024 to May 2026; arrow keys move day by day.`);
-  const hatch = hatchPattern(svg);
-  const tip = createTooltip(root);
-  let x, y, W, H, M, focusI = -1;
-  const gGap = svg.append("g"), gArea = svg.append("g"), gAxis = svg.append("g"), gNote = svg.append("g");
-  const cursor = svg.append("line").attr("stroke", N.ink).attr("stroke-width", 1).attr("opacity", 0);
-  const overlay = svg.append("rect").attr("fill", "transparent").style("cursor", "crosshair");
-  const clipId = `ir-clip-${Math.random().toString(36).slice(2, 7)}`;
-  const clip = svg.append("defs").append("clipPath").attr("id", clipId).append("rect");
-
-  function render() {
-    W = wrap.clientWidth || 1100;
-    H = W < 560 ? 220 : 280;
-    M = { t: 24, r: 10, b: 28, l: 32 };
-    svg.attr("viewBox", `0 0 ${W} ${H}`).attr("width", W).attr("height", H);
-    x = d3.scaleUtc([days[0].t, d3.utcDay.offset(days[days.length - 1].t, 1)], [M.l, W - M.r]);
-    y = d3.scaleLinear([0, 125], [H - M.b, M.t]);
-    const dw = x(d3.utcDay.offset(days[0].t, 1)) - x(days[0].t);
-    gGap.selectAll("rect").data(days.filter((d) => d.gap)).join("rect")
-      .attr("x", (d) => x(d.t)).attr("width", Math.max(1, dw)).attr("y", M.t).attr("height", H - M.t - M.b).attr("fill", hatch);
-    gAxis.selectAll("*").remove();
-    gAxis.append("g").attr("transform", `translate(0,${H - M.b})`)
-      .call(d3.axisBottom(x).ticks(W < 560 ? d3.utcMonth.every(3) : d3.utcMonth.every(2)).tickFormat((d) => (d.getUTCMonth() === 0 ? d3.utcFormat("%b %Y")(d) : shortMonth(d))).tickSize(0).tickPadding(8))
-      .call((g) => g.select(".domain").attr("stroke", N.rule)).call((g) => g.selectAll("text").attr("fill", N.muted).attr("font-size", 11));
-    gAxis.append("g").attr("transform", `translate(${M.l},0)`)
-      .call(d3.axisLeft(y).tickValues([0, 25, 50, 75, 100, 125]).tickSize(-(W - M.l - M.r)).tickPadding(6))
-      .call((g) => g.select(".domain").remove()).call((g) => g.selectAll(".tick line").attr("stroke", N.rule).attr("opacity", 0.7))
-      .call((g) => g.selectAll("text").attr("fill", N.muted).attr("font-size", 11));
-    const area = d3.area().curve(d3.curveStepAfter).x((d) => x(d.t)).y0(y(0)).y1((d) => y(d.countries));
-    clip.attr("x", 0).attr("y", 0).attr("height", H).attr("width", W);
-    gArea.attr("clip-path", `url(#${clipId})`).selectAll("path").data([days]).join("path")
-      .attr("d", area).attr("fill", P[4]).attr("stroke", P[6]).attr("stroke-width", 0.75);
-    // notes: the biggest days, and the January 2026 gap
-    gNote.selectAll("*").remove();
-    const jan = days.find((d) => d.date === "2026-01-15");
-    gNote.append("text").attr("class", "halo").attr("x", x(jan.t)).attr("y", M.t + 12).attr("text-anchor", "middle").attr("font-size", 11)
-      .attr("fill", N.muted).text(W < 560 ? "Jan 2026: 5 days of data" : "January 2026 had only 5 days of data");
-    const peaks = [["2025-06-13", "Israel–Iran war"], ["2026-02-28", "the war escalates"]];
-    peaks.forEach(([dt, lab]) => {
-      const d = days.find((z) => z.date === dt);
-      if (!d) return;
-      gNote.append("text").attr("class", "halo").attr("x", x(d.t) + 4).attr("y", y(d.countries) - 4).attr("font-size", 11)
-        .attr("font-weight", 700).attr("fill", N.ink).text(`${lab} · ${d.countries}`);
-    });
-    overlay.attr("x", M.l).attr("y", M.t).attr("width", W - M.l - M.r).attr("height", H - M.t - M.b);
-  }
-  const html = (d) => `<div class="tt-title">${fmtDay(d.t)}</div>` +
-    (d.gap ? `<div class="tt-muted">Collection gap: the count is a lower bound.</div>` : "") +
-    `<div>${d.countries} ${d.countries === 1 ? "country" : "countries"}</div>` +
-    (d.searches.length ? `<div class="tt-muted">Searched as ${d.searches.map((q) => `“${q}”`).join(", ")}</div>` : "");
-  function at(i, ev, el) {
-    focusI = i;
-    const d = days[i];
-    cursor.attr("x1", x(d.t)).attr("x2", x(d.t)).attr("y1", M.t).attr("y2", H - M.b).attr("opacity", 1);
-    tip.show(html(d), ev, el || cursor.node());
-  }
-  const idxAt = (ev) => Math.max(0, Math.min(days.length - 1, d3.bisectLeft(days.map((d) => d.t), x.invert(d3.pointer(ev, svg.node())[0])) - 1));
-  overlay.on("pointermove", (ev) => at(idxAt(ev), ev)).on("pointerleave", () => { cursor.attr("opacity", 0); tip.hide(); })
-    .on("click", (ev) => { ev.stopPropagation(); at(idxAt(ev), ev, cursor.node()); });
-  keyNav(svg.node(), {
-    items: () => days.map((d) => ({ d, el: null })),
-    onFocus: (it, i) => at(i, null, cursor.node()),
-    onEnter: (it, i) => tip.pin(html(days[i]), cursor.node()),
-    onEscape: () => { tip.hide(true); cursor.attr("opacity", 0); },
-    onBlur: () => { if (!tip.pinned) { tip.hide(); cursor.attr("opacity", 0); } },
-  });
-  showTheData(root, {
-    methodology: "iran",
-    caption: "Countries where Iran trended, per UTC day",
-    columns: [{ key: "date", label: "Date" }, { key: "countries", label: "Countries", num: true },
-      { key: "gap", label: "Gap day", format: (v) => (v ? "yes" : "") }, { key: "searches", label: "Top searches", format: (v) => v.join("; ") }],
-    rows: days,
-  });
-  render();
-  // draws left to right when it enters view
-  if (!reducedMotion()) {
-    clip.attr("width", 0);
-    onEnterView(wrap, (animate) => {
-      if (animate) clip.transition().duration(1200).ease(d3.easeCubicInOut).attr("width", W);
-      else clip.attr("width", W);
-    });
-  }
-  let rt;
-  new ResizeObserver(() => { clearTimeout(rt); rt = setTimeout(render, 150); }).observe(wrap);
-}
-
-// ==================================================================== two returns on one clock
-export function mountSpeed(root, data) {
-  const G = gnbu();
-  const N = neutral();
-  const COLOR = { Iran: G.deep, Syria: G.teal };
-  const LABEL = { Syria: "spread over half a day", Iran: "50 countries within the hour" };
-  const R = data.returns;
-  root.innerHTML = `
-    <p class="chart-title">Two returns, hour by hour: the fall of Assad and US strikes on Iran</p>
-    <p class="chart-sub">Two returns on the same clock. When Damascus fell after a days-long advance, searches spread over half a day. When the United States struck Iran, 50 countries were searching within the hour.</p>
-    <div class="sp-svg"></div>`;
-  const wrap = root.querySelector(".sp-svg");
-  const svg = d3.select(wrap).append("svg").attr("role", "img").attr("aria-label", `${data.takeaway} Line chart of new countries over 24 hours; arrow keys move through the hours.`);
-  const tip = createTooltip(root);
-  const gAxis = svg.append("g"), gL = svg.append("g").attr("fill", "none"), gLab = svg.append("g");
-  const cursor = svg.append("line").attr("stroke", N.ink).attr("opacity", 0);
-  const overlay = svg.append("rect").attr("fill", "transparent");
-  let x, y, W, H, M;
-  const mins = R[0].curve.map((c) => c[0]);
-  const val = (r, m) => { let v = 0; for (const [mm, c] of r.curve) { if (mm <= m) v = c; } return v; };
-  function render() {
-    W = wrap.clientWidth || 640;
-    H = 300;
-    M = { t: 20, r: W < 560 ? 10 : 172, b: 30, l: 32 };
-    svg.attr("viewBox", `0 0 ${W} ${H}`).attr("width", W).attr("height", H);
-    x = d3.scaleLinear([0, 24], [M.l, W - M.r]);
-    y = d3.scaleLinear([0, 80], [H - M.b, M.t]);
-    gAxis.selectAll("*").remove();
-    gAxis.append("g").attr("transform", `translate(0,${H - M.b})`)
-      .call(d3.axisBottom(x).tickValues([0, 6, 12, 18, 24]).tickFormat((d) => (d === 0 ? "start" : `${d} hours`)).tickSize(0).tickPadding(8))
-      .call((g) => g.select(".domain").attr("stroke", N.rule)).call((g) => g.selectAll("text").attr("fill", N.muted).attr("font-size", 11));
-    gAxis.append("g").attr("transform", `translate(${M.l},0)`)
-      .call(d3.axisLeft(y).tickValues([0, 20, 40, 60, 80]).tickSize(-(W - M.l - M.r)).tickPadding(6))
-      .call((g) => g.select(".domain").remove()).call((g) => g.selectAll(".tick line").attr("stroke", N.rule))
-      .call((g) => g.selectAll("text").attr("fill", N.muted).attr("font-size", 11));
-    gAxis.append("text").attr("class", "halo").attr("x", M.l + 4).attr("y", M.t - 6).attr("font-size", 12).attr("fill", N.ink).text("new countries searching");
-    const line = d3.line().curve(d3.curveStepAfter).x((c) => x(c[0] / 60)).y((c) => y(c[1]));
-    gL.selectAll("path").data(R, (r) => r.key).join("path").attr("d", (r) => line(r.curve))
-      .attr("stroke", (r) => COLOR[r.key]).attr("stroke-width", 3).attr("stroke-linejoin", "round");
-    const labs = R.map((r) => ({ r, y: y(r.curve[r.curve.length - 1][1]) })).sort((a, b) => a.y - b.y);
-    for (let i = 1; i < labs.length; i++) labs[i].y = Math.max(labs[i].y, labs[i - 1].y + 34);
-    gLab.selectAll("g").data(labs, (d) => d.r.key).join((en) => { const g = en.append("g"); g.append("text").attr("class", "a halo"); g.append("text").attr("class", "b halo"); return g; })
-      .attr("transform", (d) => (W < 560 ? `translate(${x(d.r.key === "Iran" ? 1.2 : 8)},${d.r.key === "Iran" ? y(55) : y(30)})` : `translate(${W - M.r + 8},${d.y})`))
-      .call((g) => g.select(".a").attr("font-size", 12).attr("font-weight", 700).attr("fill", (d) => COLOR[d.r.key]).attr("dy", "0.32em").text((d) => ({ Syria: "Syria · fall of Assad", Iran: "Iran · US strikes" })[d.r.key]))
-      .call((g) => g.select(".b").attr("font-size", 11).attr("fill", N.muted).attr("dy", "1.5em").text((d) => LABEL[d.r.key]));
-    overlay.attr("x", M.l).attr("y", M.t).attr("width", W - M.l - M.r).attr("height", H - M.t - M.b);
-  }
-  const html = (m) => `<div class="tt-title">${m < 60 ? `${m} minutes` : `${(m / 60).toFixed(m % 60 ? 1 : 0)} hours`} after the start</div>` +
-    R.map((r) => `<div><b style="color:${COLOR[r.key]}">${r.key}</b>: ${val(r, m)} countries</div>`).join("");
-  function at(m, ev) {
-    cursor.attr("x1", x(m / 60)).attr("x2", x(m / 60)).attr("y1", M.t).attr("y2", H - M.b).attr("opacity", 1);
-    tip.show(html(m), ev, cursor.node());
-  }
-  const near = (ev) => { const h = x.invert(d3.pointer(ev, svg.node())[0]) * 60; return mins.reduce((a, b) => (Math.abs(b - h) < Math.abs(a - h) ? b : a)); };
-  overlay.on("pointermove", (ev) => at(near(ev), ev)).on("pointerleave", () => { cursor.attr("opacity", 0); tip.hide(); })
-    .on("click", (ev) => { ev.stopPropagation(); at(near(ev), ev); });
-  keyNav(svg.node(), {
-    items: () => mins.map((m) => ({ m, el: null })),
-    onFocus: ({ m }) => at(m, null),
-    onEnter: ({ m }) => tip.pin(html(m), cursor.node()),
-    onEscape: () => { tip.hide(true); cursor.attr("opacity", 0); },
-    onBlur: () => { if (!tip.pinned) { tip.hide(); cursor.attr("opacity", 0); } },
-  });
-  showTheData(root, {
-    methodology: "speed",
-    caption: "New countries searching after the start: Syria (fall of Assad) and Iran (US strikes)",
-    columns: [{ key: "m", label: "Minutes after the start", num: true }, { key: "Syria", label: "Syria", num: true }, { key: "Iran", label: "Iran", num: true }],
-    rows: mins.map((m) => ({ m, Syria: val(R.find((r) => r.key === "Syria"), m), Iran: val(R.find((r) => r.key === "Iran"), m) })),
-  });
-  render();
-  if (!reducedMotion()) {
-    gL.selectAll("path").attr("opacity", 0);
-    onEnterView(wrap, (animate) => {
-      if (!animate) { gL.selectAll("path").attr("opacity", 1); return; }
-      ["Syria", "Iran"].forEach((k, i) => {
-        gL.selectAll("path").filter((r) => r.key === k).each(function () {
-          const L = this.getTotalLength();
-          d3.select(this).attr("opacity", 1).attr("stroke-dasharray", `${L} ${L}`).attr("stroke-dashoffset", L)
-            .transition("draw").delay(i * 1300).duration(1000).ease(d3.easeCubicInOut).attr("stroke-dashoffset", 0)
-            .on("end", function () { d3.select(this).attr("stroke-dasharray", null); });
-        });
-      });
-    });
-  }
-  let rt;
-  new ResizeObserver(() => { clearTimeout(rt); rt = setTimeout(render, 150); }).observe(wrap);
-}
 
 // ==================================================================== the ridgeline: 18 stories
 export function mountRidge(root, data) {
@@ -239,8 +53,10 @@ export function mountRidge(root, data) {
     x = d3.scaleUtc([months[0], months[months.length - 1]], [labelW + 8, W - 54]);
     layoutRows(0);
   }
+  // header: band labels ("awards season", y 11) over the coverage labels ("5/31", y 25), shaded from y 30; the
+  // first row starts low enough that the tallest peak (1.8 rows) stays under both
   function rowTop(i) {
-    let y = 30;
+    let y = 58;
     for (let k = 0; k < i; k++) y += rowH + (phone ? 14 : 0) + (st.open === k ? openH : 0) + (k > 0 && stories[k].group !== stories[k - 1].group ? 10 : 0);
     if (i > 0 && stories[i].group !== stories[i - 1].group) y += 10;
     return y + (phone ? 14 : 0);
@@ -255,8 +71,8 @@ export function mountRidge(root, data) {
     gGap.selectAll("g").data(data.months.map((m, i) => ({ m, i })).filter((d) => partial[d.i]), (d) => d.m).join((en) => {
       const g = en.append("g"); g.append("rect"); g.append("text"); return g;
     }).call((g) => {
-      g.select("rect").attr("x", (d) => x(months[d.i]) - mw / 2).attr("width", mw).attr("y", 22).attr("height", H - 50).attr("fill", hatch).attr("opacity", 0.8);
-      g.select("text").attr("x", (d) => x(months[d.i])).attr("y", 16).attr("text-anchor", "middle").attr("font-size", 10).attr("fill", N.muted)
+      g.select("rect").attr("x", (d) => x(months[d.i]) - mw / 2).attr("width", mw).attr("y", 30).attr("height", H - 58).attr("fill", hatch).attr("opacity", 0.8);
+      g.select("text").attr("x", (d) => x(months[d.i])).attr("y", 25).attr("text-anchor", "middle").attr("font-size", 10).attr("fill", N.muted)
         .text((d) => `${cov[d.i][0]}/${cov[d.i][1]}`);
     });
     // month axis
@@ -300,15 +116,15 @@ export function mountRidge(root, data) {
     rows.select(".peak").attr("text-anchor", (s) => (nearRight(s) ? "end" : "start"))
       .attr("x", (s) => x(new Date(`${s.peak_month}-01`)) + (nearRight(s) ? -6 : 4)).attr("y", (s) => -Math.min(rowH * 1.8, (s.peak_countries / 125) * rowH * 1.8) - 3)
       .attr("font-size", 11).attr("font-weight", 700).attr("fill", N.ink)
-      .text((s) => (lit(s) ? `${s.peak_label} · ${s.peak_countries}` : ""));
+      .text((s) => (lit(s) && s.peak_label ? `${s.peak_label} · ${s.peak_countries}` : "")); // no label when the cause is undocumented
     drawBands();
   }
   function drawBands() {
     gBand.selectAll("*").remove();
     const band = (a, b, label) => {
       const x0 = x(new Date(`${a}-01`)) - 8, x1 = x(new Date(`${b}-01`)) + 8;
-      gBand.append("rect").attr("x", x0).attr("width", x1 - x0).attr("y", 22).attr("height", H - 50).attr("fill", N.gap);
-      gBand.append("text").attr("x", (x0 + x1) / 2).attr("y", 32).attr("text-anchor", "middle").attr("font-size", 10).attr("font-weight", 700).attr("fill", N.muted).text(label);
+      gBand.append("rect").attr("x", x0).attr("width", x1 - x0).attr("y", 30).attr("height", H - 58).attr("fill", N.gap);
+      gBand.append("text").attr("x", (x0 + x1) / 2).attr("y", 11).attr("text-anchor", "middle").attr("font-size", 10).attr("font-weight", 700).attr("fill", N.muted).text(label);
     };
     if (st.step === 2 && !st.group) { band("2025-01", "2025-03", "awards season"); band("2026-01", "2026-03", "awards season"); }
     if (st.step === 3 && !st.group) band("2025-01", "2025-01", "January 2025");

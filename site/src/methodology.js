@@ -44,20 +44,10 @@ export const METHODS = {
     "Groups: Football is every sport event not identified as another sport; Other sport is an event whose name, sport evidence or Wikidata description points to another sport (NBA, NFL, tennis, the Olympics…); Everything else is the catalogue of events outside sport, checked by hand (ceremonies, elections, launches, religion), without events made of a single topic (such as “Samsung” or “BTS”). Each group shows its five widest.",
     "Football’s widest is a three-way tie at 125 countries: the Club World Cup final, Barcelona vs Inter Milan and the Europa League final; the question uses the Club World Cup final. The Oscars 2026 (81 countries) are outside the top five of Everything else and are shown as a sixth bar, after a gap, for the guess. As of 2026-05-17.",
   ],
-  iran: [
-    `${SOURCE}`,
-    "Countries per UTC day whose national list had any Iran topic trending; Iran and the Iran–Israel war are merged into one story. The tooltip shows the day’s top 3 searches, ranked by countries. As of 2026-05-17.",
-    GAPS + " January 2026 has only 5 days of data.",
-  ],
-  speed: [
-    `${SOURCE}`,
-    "Two returns of one wave on one clock: cumulative new countries, timed from the third new country’s first trend, every 10 minutes for 6 hours and then hourly, up to 24 hours. Countries already searching the story in the 24 hours before are left out (Syria: 14; Iran on June 22: 1), so each line counts only the return. Each line counts all the story’s topics.",
-    "The comparison: every non-sport moment that reached 50 or more countries within 72 hours. Times are UTC. As of 2026-05-17.",
-  ],
   ridge: [
     `${SOURCE}`,
     "A wave is a story that keeps coming back. These 18 were checked by hand as recurring, taken from the top of a list ranked by months with 15 or more countries (Venezuela and Nicolás Maduro are merged). Each row counts, per month, the countries where any of the story’s topics trended at least once.",
-    "Partial months are hatched and labeled with their days collected (Nov. 2024 4/30, Sep. 2025 21/30, Dec. 2025 28/31, Jan. 2026 5/31, May 2026 17/31); values there are lower bounds. What brought a story back comes from hand-written notes, else the month’s biggest moment. As of 2026-05-17.",
+    "Partial months are hatched and labeled with their days collected (Nov. 2024 4/30, Sep. 2025 21/30, Dec. 2025 28/31, Jan. 2026 5/31, May 2026 17/31); values there are lower bounds. What brought a story back comes from hand-written notes, else the month’s biggest moment. Labels appear only where the cause of a peak is documented in the searches or in news reports. As of 2026-05-17.",
   ],
   weathermap: [
     `${SOURCE}`,
@@ -99,7 +89,7 @@ const HOW_PARTS = {
 };
 const HOW_FOR = {
   opening: ["topics", "map"], local: ["topics"], shocks: ["kinds"], appointments: ["kinds"], compare: ["kinds"],
-  iran: ["kinds"], speed: ["kinds"], ridge: ["kinds"], weathermap: ["kinds", "map"], usualday: ["kinds"],
+  ridge: ["kinds"], weathermap: ["kinds", "map"], usualday: ["kinds"],
   holidays: ["kinds"], clocks: ["charts"], yourturn: ["data", "interaction"],
 };
 export const howLink = (key) => `<p class="m-how">→ How we made this: ${(HOW_FOR[key] || ["data"])

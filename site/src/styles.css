@@ -364,7 +364,7 @@ table.data th[aria-sort="descending"] button::after { content: " ▼"; font-size
   .scrolly.tall .graphic, .scrolly.tall .steps { grid-area: 1 / 1; }
   .scrolly.tall .graphic { position: relative; height: auto; }
   .scrolly.tall .steps { margin-top: 0; }
-  /* cards spaced so each one passes over the group it describes (crises, stars, tech, top to bottom) */
+  /* cards spaced so each one passes over the group it describes (crises, celebrities, tech, top to bottom) */
   .scrolly.tall .step { margin: 0 var(--gutter) 9vh; font-size: 15px; padding: 10px 14px; }
   .scrolly.tall .step:first-child { margin-top: 0; }
   .scrolly.tall .step:last-child { margin-bottom: 20vh; }

@@ -8,7 +8,7 @@ import { mountOpening } from "./charts/opening.js";
 import { mountLocal } from "./charts/local.js";
 import { mountShocks } from "./charts/shocks.js";
 import { mountAppointments, mountCompare } from "./charts/appointments.js";
-import { mountIran, mountSpeed, mountRidge } from "./charts/waves.js";
+import { mountRidge } from "./charts/waves.js";
 import { mountWeatherMap, mountUsualDay, mountHolidays } from "./charts/rituals.js";
 import { mountClocks } from "./charts/clocks.js";
 import { mountYourTurn } from "./charts/yourturn.js";
@@ -23,8 +23,6 @@ const chapters = [
   ["shocks_chart.json", "shocks-chart", mountShocks],
   ["appointments_daily.json", "appt-chart", mountAppointments],
   ["appointments_compare.json", "appt-compare", mountCompare],
-  ["waves_daily.json", "waves-iran", mountIran],
-  ["waves_speed.json", "waves-speed", mountSpeed],
   ["waves_chart.json", "waves-ridge", mountRidge],
   ["weather_day.json", "rit-map", mountWeatherMap],
   ["weather_day.json", "rit-day", mountUsualDay],
