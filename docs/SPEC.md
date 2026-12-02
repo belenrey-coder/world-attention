@@ -283,6 +283,20 @@ Some shared moments are habits: on a usual day weather starts trending in about 
 
 "Is it down?" is cut; the board's note says so.
 
+### Rituals v2 (Belen, Dec. 2)
+
+**Intro (Belen's text, small fixes only).**
+
+"Rituals are shared traditions or habits. So far, the trending topics in Shocks, Appointments and Waves depended on news and events. Rituals, in contrast, don't depend on news but on daily life and traditions."
+
+"First, let's look at an interesting daily habit."
+
+"The search “weather” trends around 6 a.m. in most countries. The world looks at the weather almost every day around the same hour. Because every country googles the weather in the morning, in its own local time, the searches don't happen at the same UTC time; instead, they circle the Earth. Let's see how it looks."
+
+**Weather map.** Same size and style as the Opening map. Remove the changing caption under it ("12:00 world time: the usual weather hour in …"). Selection outline as in the Opening: white 1.25 px, with the thin grey ring on the palest fills.
+
+**Usual day.** Directly below the map, only the line chart. Title: "Number of countries where weather starts trending, by local hour". Subtitle: "On a usual day, weather starts trending in about 20 countries at 6 a.m." The day-by-hour grid moves behind a toggle under the line chart, "Show every day of the archive ▸", collapsed by default. Methodology: the usual day is, for each local hour, the mean number of countries where a weather trend started, over the 472 fully covered local days (6 a.m.: mean 19.75, median 19).
+
 ## Closing · Two ways to be together
 
 Shocks line up on the world's clock; rituals line up on each country's own: on local clocks 116 of 120 countries search the weather at 6 a.m., while 114 of 123 searched for Pope Francis within the same world hour.

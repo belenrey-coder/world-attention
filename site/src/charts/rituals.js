@@ -16,9 +16,6 @@ const loadWorld = () => (worldP ||= Promise.all([
 ]));
 const clock = (h) => (h === 0 ? "midnight" : h === 12 ? "noon" : `${h % 12} ${h < 12 ? "a.m." : "p.m."}`);
 const pad = (h) => `${String(h).padStart(2, "0")}:00`;
-// "Japan and South Korea"; "7 countries, including Mexico, Honduras, El Salvador and Guatemala"
-const and = (a) => (a.length < 2 ? a.join("") : `${a.slice(0, -1).join(", ")} and ${a[a.length - 1]}`);
-const listNames = (a) => (a.length <= 4 ? and(a) : `${a.length} countries, including ${and(a.slice(0, 4))}`);
 
 // ==================================================================== the weather at 6 a.m., everywhere
 export async function mountWeatherMap(root, data) {
@@ -41,25 +38,26 @@ export async function mountWeatherMap(root, data) {
     </div>
     <div class="legend" aria-hidden="true"><span><i class="swatch" style="background:${G.blue}"></i>its usual weather peak (mostly 6 a.m.)</span><span><i class="swatch" style="background:${N.off}"></i>any other hour</span><span>Lines: where it is each hour of the day; bold = 6 a.m.</span></div>
     <div class="wm-svg"></div>
-    <p class="result wm-caption" aria-live="polite"></p>
     <p class="result wm-card" aria-live="polite"></p>`;
   const wrap = root.querySelector(".wm-svg");
   const range = root.querySelector("#wm-range");
   const timeEl = root.querySelector(".wm-time");
-  const caption = root.querySelector(".wm-caption");
   const card = root.querySelector(".wm-card");
   const playBtn = root.querySelector(".wm-play");
   const announce = liveRegion(root);
   const svg = d3.select(wrap).append("svg").attr("role", "img")
     .attr("aria-label", "Map: at each hour of world time, the countries where it is the usual hour of the morning weather search light up; the 6 a.m. line moves west through the day. Arrow keys move country by country from east to west.");
   const gLand = svg.append("g"), gMer = svg.append("g").attr("fill", "none"), gLab = svg.append("g");
+  const gSel = svg.append("g").attr("pointer-events", "none"); // the selection, as in the Opening
   const tip = createTooltip(root);
   const proj = d3.geoEqualEarth();
   const path = d3.geoPath(proj);
   let hour = 12, picked = null, hot = null, timer = null, paths;
 
   function render() {
-    const W = wrap.clientWidth || 1100;
+    // the Opening map's size: its rendered width (it fits the Opening's stage), else at most 1000 px
+    const opW = document.querySelector(".op-map svg")?.getBoundingClientRect().width;
+    const W = Math.min(opW || 1000, wrap.clientWidth || 1000);
     proj.fitWidth(W, { type: "FeatureCollection", features: land });
     const H = Math.ceil(path.bounds({ type: "FeatureCollection", features: land })[1][1]) + 22;
     proj.translate([proj.translate()[0], proj.translate()[1] + 18]);
@@ -76,9 +74,19 @@ export async function mountWeatherMap(root, data) {
       const c = byIso.get(isoById.get(f.id));
       return lit(c) ? G.blue : c ? N.off : N.land;
     });
-    const out = (f) => { const iso = isoById.get(f.id); return (picked && picked.iso2 === iso) || (hot && hot.iso2 === iso); };
-    paths.attr("stroke", (f) => (out(f) ? N.ink : N.paper)).attr("stroke-width", (f) => (out(f) ? 2 : 0.5));
-    paths.filter(out).raise();
+    // selection as in the Opening: a white 1.25 px outline; on the palest fills (not at its hour) a grey ring outside it
+    const sel = [picked, hot].filter(Boolean).map((c) => ({ c, f: land.find((f) => isoById.get(f.id) === c.iso2) })).filter((x) => x.f);
+    gSel.selectAll("g.sel").data(sel, (d) => d.c.iso2).join((en) => {
+      const g = en.append("g").attr("class", "sel");
+      g.append("path").attr("class", "ring");
+      g.append("path").attr("class", "edge");
+      return g;
+    }).each(function ({ c, f }) {
+      const g = d3.select(this);
+      g.select(".ring").attr("d", path(f)).attr("fill", "none").attr("stroke", N.muted).attr("stroke-width", 2.75)
+        .attr("stroke-linejoin", "round").attr("visibility", lit(c) ? "hidden" : "visible");
+      g.select(".edge").attr("d", path(f)).attr("fill", "none").attr("stroke", N.paper).attr("stroke-width", 1.25).attr("stroke-linejoin", "round");
+    });
     // solar-time meridians: at world time T, local solar time k is at longitude (k - T) * 15
     const mers = d3.range(24).map((k) => {
       let lon = ((k - hour) * 15 + 540) % 360 - 180;
@@ -96,10 +104,6 @@ export async function mountWeatherMap(root, data) {
     range.value = String(hour);
     range.setAttribute("aria-valuetext", `${pad(hour)} world time`);
     timeEl.textContent = `${pad(hour)} world time (UTC)`;
-    const now = data.countries.filter(lit).sort((a, b) => a.utc_offset_h - b.utc_offset_h);
-    caption.textContent = now.length
-      ? `${pad(hour)} world time: the usual weather hour in ${listNames(now.map((c) => c.name))}.`
-      : `${pad(hour)} world time: it is the middle of the night where most people live; few countries are at their weather hour.`;
   }
   function setHour(h, dur) { hour = (h + 24) % 24; paint(dur); }
   const html = (c) => `<div class="tt-title">${c.name}</div><div>Weather searches peak at ${clock(c.local_peak_hour)} local, ${pad(c.utc_peak_hour)} world time</div><div class="tt-muted">Searched as “${c.phrasing}”</div>`;
@@ -122,7 +126,7 @@ export async function mountWeatherMap(root, data) {
   // play one day: 0.5 s per hour, once; under reduced motion each press steps one hour
   function stop() { clearInterval(timer); timer = null; playBtn.textContent = reducedMotion() ? "▶ Next hour" : "▶ Play one day"; }
   playBtn.addEventListener("click", () => {
-    if (reducedMotion()) { setHour(hour + 1, 0); announce(caption.textContent); return; }
+    if (reducedMotion()) { setHour(hour + 1, 0); announce(`${pad(hour)} world time`); return; }
     if (timer) { stop(); return; }
     let h = 0;
     setHour(0, 0);
@@ -170,13 +174,25 @@ export function mountUsualDay(root, data) {
   const maxC = d3.max(days, (d) => d3.max(d.today));
   const color = d3.scaleQuantize([0, Math.max(30, maxC)], P.slice(0, 7));
   root.innerHTML = `
-    <p class="chart-title">Countries where weather starts trending, by local hour</p>
-    <p class="chart-sub">On a usual day, weather starts trending in about ${Math.round(data.usual_day.peak_mean)} countries at ${data.usual_day.peak_hour} a.m. Below, every day of the archive: the same stripe, day after day.</p>
-    <p class="prompt">Hover over an hour for its average; hover over a day to see which countries searched.</p>
+    <p class="chart-title">Number of countries where weather starts trending, by local hour</p>
+    <p class="chart-sub">On a usual day, weather starts trending in about ${Math.round(data.usual_day.peak_mean)} countries at ${data.usual_day.peak_hour} a.m.</p>
+    <p class="prompt">Hover over an hour for its average.</p>
     <div class="ud-line"></div>
-    <div class="ud-grid"><canvas></canvas></div>`;
+    <div class="sd-toggles ud-toggles"><button type="button" class="ud-toggle" aria-expanded="false" aria-controls="ud-grid">Show every day of the archive ▸</button></div>
+    <div class="ud-grid" id="ud-grid" hidden>
+      <p class="prompt">Every day of the archive, one row per day: the same stripe, day after day. Hover over a day to see which countries searched.</p>
+      <canvas></canvas>
+    </div>`;
   const lw = root.querySelector(".ud-line");
   const gw = root.querySelector(".ud-grid");
+  // the day-by-hour grid, collapsed by default behind "Show every day of the archive"
+  const udToggle = root.querySelector(".ud-toggle");
+  udToggle.addEventListener("click", () => {
+    gw.hidden = !gw.hidden;
+    udToggle.setAttribute("aria-expanded", String(!gw.hidden));
+    udToggle.textContent = gw.hidden ? "Show every day of the archive ▸" : "Hide every day of the archive ▾";
+    if (!gw.hidden) render();
+  });
   const canvas = gw.querySelector("canvas");
   const svg = d3.select(lw).append("svg").attr("role", "img").attr("aria-label", `${data.takeaway} Line of the average number of countries starting a weather trend at each local hour; arrow keys move hour by hour.`);
   canvas.setAttribute("role", "img");

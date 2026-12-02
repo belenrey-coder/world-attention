@@ -57,7 +57,7 @@ export const METHODS = {
   ],
   usualday: [
     `${SOURCE}`,
-    "Same weather searches as the map. The line is the mean number of countries where a weather trend started in each local hour (0–23), over the 472 full-coverage days. Each row of the grid is one local day; days on or next to a collection gap are light grey.",
+    "Same weather searches as the map. For each local hour, the mean number of countries where a weather trend started, over the 472 fully covered local days (6 a.m.: mean 19.75, median 19). Each row of the grid is one local day; days on or next to a collection gap are light grey.",
     "Hours are each country’s local clock, not UTC. As of 2026-05-17.",
   ],
   holidays: [
