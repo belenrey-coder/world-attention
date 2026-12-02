@@ -1,4 +1,4 @@
-// Closing · Two ways to be together (docs/SPEC.md, Closing): one dot per country, rows east (top) to west, x = 24
+// Closing (docs/SPEC.md, Closing v2: the article's conclusion, no chapter heading): one dot per country, rows east (top) to west, x = 24
 // hours. World time vs local time: only the time axis changes; each dot keeps its row.
 import * as d3 from "d3";
 import { scrolly } from "../lib/scrolly.js";
@@ -132,10 +132,12 @@ export function mountClocks(root, data) {
       drawPanel(panels[1], 1, { event: "pope", clock: "local", faded: true, dur });
     } else {
       st.split = st.split && !phone;
-      const ePh = st.split || st.step === 2 && !st.touched ? "pope" : st.event;
+      const ePh = st.split || st.step >= 2 && !st.touched ? "pope" : st.event;
       drawPanel(panels[0], 0, { event: ePh, clock: st.clock, faded: ePh !== "weather" && ePh === "pope" && !st.touched, dur });
       panels[1].attr("display", "none");
     }
+    // the picker always names the event on screen (Pope Francis on steps 3 and 4)
+    evSel.value = st.split || (st.step >= 2 && !st.touched) ? "pope" : st.event;
     root.querySelectorAll("[data-c]").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.c === st.clock)));
     captionText();
   }
@@ -167,7 +169,7 @@ export function mountClocks(root, data) {
       st.event = "pope";
       if (phone) {
         st.split = false;
-        if (animate) { st.clock = "world"; draw(d(600)); setTimeout(() => { if (st.step === 2 && !st.touched) { st.clock = "local"; draw(ms(900)); } }, reducedMotion() ? 0 : 1400); }
+        if (animate) { st.clock = "world"; draw(d(600)); setTimeout(() => { if (st.step >= 2 && !st.touched) { st.clock = "local"; draw(ms(900)); } }, reducedMotion() ? 0 : 1400); }
         else { st.clock = "local"; draw(0); }
       } else if (animate) {
         // both panels start on the world clock, then the right one scatters to local clocks
@@ -178,10 +180,12 @@ export function mountClocks(root, data) {
       } else { st.split = true; draw(0); }
       unlock();
     }
+    // step 4: the summary sentence; the chart keeps step 3's Pope Francis view (drawn at once if the reader jumped here)
+    if (step === 3 && st.event !== "pope") { st.event = "pope"; st.clock = "local"; st.split = !phone; draw(0); unlock(); }
     started = true;
   });
   function unlock() { evSel.disabled = false; cSel.disabled = false; }
-  function touch() { if (!st.touched) { st.touched = true; st.split = false; if (st.step === 2) st.event = "pope"; evSel.value = st.event; } }
+  function touch() { if (!st.touched) { st.touched = true; st.split = false; if (st.step >= 2) st.event = "pope"; evSel.value = st.event; } }
 
   // ------------------------------------------------------------------ controls
   root.querySelectorAll("[data-c]").forEach((b) => b.addEventListener("click", () => {

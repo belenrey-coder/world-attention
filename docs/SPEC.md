@@ -14,7 +14,7 @@ This is the build contract for the article: every chart, what readers see, what 
 
 **Headings and chart titles (Belen, Dec. 1).** Each chapter has one heading only, the kind of moment in black bold (Shocks, Appointments, Waves, Rituals; the closing and Your turn keep their names). No numbered kicker and no interpretive tagline. Chart titles describe what the chart shows (what is counted, over what period); interpretation stays in the text and the scroll steps. Percentages in the main text must use the same base as the number next to them: the Shocks text says "about 470" and shows "the top 5%, the 25 that reached the most countries" (5% of the estimated 474, ties kept). The main text uses percentages, not "X in Y" phrasings.
 
-**Chart titles (final, Dec. 1).** Opening map: "Pope Francis on Google's trending lists, April 21, 2025" / "Each country shaded by the 10-minute refresh in which he first appeared (UTC)". Piles: "Trending topics by number of countries reached, Nov. 2024–May 2026". Shocks: "The top 5% of shocks in 18 months" / "Each line is one event, timed from the third country to start searching." Appointments calendar: "Scheduled events that trended in 15 or more countries, by day". Appointments comparison: "Countries reached by scheduled events". Waves: "Countries searching for Iran, by day"; "Two returns, hour by hour: the fall of Assad and US strikes on Iran"; "18 recurring stories: countries reached each month". Rituals: "Countries where it is 6 a.m., hour by hour, and where weather searches peak"; "Countries where weather starts trending, by local hour"; "Countries searching each holiday, by day, two years". Closing: "Three searches on world time and local time: the weather, Pope Francis and New Year's Eve". Your turn: "What each country was searching, hour by hour". Other subtitles stay as they are.
+**Chart titles (final, Dec. 1).** Opening map: "Pope Francis on Google's trending lists, April 21, 2025" / "Each country shaded by the 10-minute refresh in which he first appeared (UTC)". Piles: "Trending topics by number of countries reached, Nov. 2024–May 2026". Shocks: "The top 5% of shocks in 18 months" / "Each line is one event, timed from the third country to start searching." Appointments calendar: "Scheduled events that trended in 15 or more countries, by day". Appointments comparison: "Countries reached by scheduled events". Waves: "Some recurring stories: countries reached each month". Rituals: "Countries where it is 6 a.m., hour by hour, and where weather searches peak"; "Countries where weather starts trending, by local hour"; "Countries searching each holiday, by day, across the 18-month period". Closing: "Three searches on world time and local time: the weather, Pope Francis and New Year's Eve". Your turn: "What each country was searching, hour by hour". Other subtitles stay as they are.
 
 **Shocks legend and toggle (Belen, Dec. 1).** The legend (types) and the measure toggle are visible from the start of the chart, not only after step 5; scroll steps still drive the colors, and a step change clears any filter the reader set.
 
@@ -331,6 +331,23 @@ Shocks line up on the world's clock; rituals line up on each country's own: on l
 **States.** Default: weather, world time. **Keyboard.** Toggle with Space; arrows move country by country; picker is a select. **Reduced motion.** Dots jump between clocks without sliding.
 
 No contrasting color here: both events stay in the GnBu family; the clocks are told apart by position.
+
+### Closing v2: a conclusion, not a chapter (Belen, Dec. 2)
+
+No chapter heading ("Two ways to be together" is removed); the text follows Rituals as the article's conclusion. Belen's text, small fixes only:
+
+"In the end, the trending searches over the 18-month period analyzed showed not only four types of events that trended in 15 or more countries, but also two ways for a topic to trend over time: some topics trend at the same time across the world, which means at different local times, like the death of Pope Francis; others trend at the same local time in every country, which means at different world times, like the weather."
+
+"Let's compare three different types of events that trended over the period."
+
+Chart: "Three searches on world time and local time: the weather, Pope Francis and New Year's Eve". Steps:
+
+1. "Each dot represents a country, placed at the hour its weather searches usually peak, from east at the top of the graph to west at the bottom."
+2. "Now switch to each country's own clock and see how the staircase collapses. Notice how the usual peak is within an hour of 6 a.m. in 116 countries."
+3. "Now let's see how Pope Francis does the opposite. On the world's clock, 114 of 123 countries started searching within the same hour, while on local clocks they scatter."
+4. "Among the four types of events, shocks and appointments usually trend on the world's clock, while rituals peak on each country's clock. Waves do a little of both."
+
+After the chart: "Now let's discover what your country shared with the rest of the world." (leads into Your turn).
 
 ## Your turn · Pick any hour, then your country
 
