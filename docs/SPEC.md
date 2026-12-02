@@ -297,6 +297,17 @@ Some shared moments are habits: on a usual day weather starts trending in about 
 
 **Usual day.** Directly below the map, only the line chart. Title: "Number of countries where weather starts trending, by local hour". Subtitle: "On a usual day, weather starts trending in about 20 countries at 6 a.m." The day-by-hour grid moves behind a toggle under the line chart, "Show every day of the archive ▸", collapsed by default. Methodology: the usual day is, for each local hour, the mean number of countries where a weather trend started, over the 472 fully covered local days (6 a.m.: mean 19.75, median 19).
 
+**Holidays v2 (Belen, Dec. 2).** Lead-in after the weather block: "Now let's look at yearly traditions." Title: "Countries searching each holiday, by day, across the 18-month period". Subtitle: "Each spike is a day, longer when more countries searched for a holiday."
+
+One circle per calendar year instead of first vs. second occurrence: 2024 (data from Nov. 27 only), 2025 (full year), 2026 (until May 17). Steps:
+
+1. "Each holiday during the first year of the dataset, 2024 (from late November only)."
+2. "The second year (2025), over the first (now grey)."
+3. "The third year (2026, until mid-May), over the first and second (now grey). Note how fixed dates land on their ghosts, while moving traditions rotate: Ramadan, Eid and Easter came earlier, Lunar New Year later."
+4. The circle opens at January 1 and unrolls into three stacked timelines, one per year (2024, 2025, 2026, each only as long as its coverage); each holiday's peaks are joined across the years. "Each holiday's peaks are now joined. Click a holiday to see where it was searched during the period."
+
+Fixed vs. moving is defined by the calendar rule, not by the observed shift: fixed = same calendar date every year (New Year, Christmas, Valentine's Day, International Women's Day); moving = set by a weekday rule or a lunar calendar (Black Friday, Mother's Day, Easter, Ramadan, Eid al-Fitr, Lunar New Year). Clicking a holiday opens the map of countries where it trended at any time in the period.
+
 ## Closing · Two ways to be together
 
 Shocks line up on the world's clock; rituals line up on each country's own: on local clocks 116 of 120 countries search the weather at 6 a.m., while 114 of 123 searched for Pope Francis within the same world hour.

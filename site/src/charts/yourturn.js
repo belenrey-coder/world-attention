@@ -279,7 +279,7 @@ export async function mountYourTurn(rootEl, daysData) {
         ${row("Waves ridden", `${c.waves_joined} of ${c.waves_total}`)}
         ${row("Share of its shared moments that were scheduled", c.scheduled_share == null ? "—" : `${pct(c.scheduled_share)} (typical: ${pct(c.scheduled_typical)})`)}
         ${row("Weather", c.weather_hour == null ? "too few weather searches" : `${clock(c.weather_hour)} · “${esc(c.weather_phrasings[0] || "")}”`)}
-        ${row("Holidays it searched both years", `${c.holidays_both.length} of ${c.holidays_total}`)}
+        ${row("Holidays it searched during the period", `${c.holidays_any.length} of ${c.holidays_total}`)}
       </tbody></table>
       <p class="kicker yt-sec">Its search twins</p>
       <table class="yt-table"><tbody>

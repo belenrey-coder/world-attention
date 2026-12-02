@@ -654,7 +654,10 @@ def build_waves():
 # ---------------------------------------------------------------- Chapter 5: rituals
 TOMORROW_RE = (r"tomorrow|ma[ñn]ana|amanh[ãa]|demain|morgen|domani|yar[ıi]n|besok|завтра|غدا|明天|明日|내일|ngày mai|jutro|"
                r"zítra|holnap|imorgon|i morgen")
-FIXED_MAX_SHIFT = 3        # a holiday whose date moved by more days than this between its two years is "moving"
+# fixed vs moving by the calendar rule (Holidays v2, Belen, Dec. 2), not by the observed shift
+HOLIDAY_RULE = {"New Year": "fixed", "Christmas": "fixed", "Valentine's Day": "fixed", "Women's Day": "fixed",
+                "Black Friday": "moving", "Mother's Day": "moving", "Easter": "moving", "Ramadan": "moving",
+                "Eid al-Fitr": "moving", "Lunar New Year": "moving"}
 
 
 def _weather_six(names):
@@ -709,28 +712,45 @@ def build_rituals():
         "takeaway": f"On a usual day, weather starts trending in about {round(u['peak_mean_countries'])} countries at {u['peak_hour']} a.m. local time.",
         "countries": rows, "days": by_day})
 
-    # ---- holidays that came twice
+    # ---- holidays (Holidays v2, Belen, Dec. 2): one circle per calendar year; fixed vs moving by the calendar rule;
+    # clicking a holiday shows every country where it trended in any of its windows during the period
+    import pandas as pd
     r = load(STORY / "rituals.json")
+    groups = load(STORY / "rituals_review" / "holidays.json")["holidays"]
+    meta = pd.read_parquet(INTERIM / "topic_meta.parquet").set_index("topic_id")
+    t = pd.read_parquet(INTERIM / "topics.parquet", columns=["topic_id", "country_code", "level", "start_time_utc"])
+    t = t[(t.level == "country") & t.topic_id.notna()]
+    hidden, _ = _pipeline_visibility(t, meta)
+    junk = set(meta.index[meta.is_junk.astype(bool)])
+    t = t[~t.topic_id.isin(junk | hidden)]  # the same rows as the pipeline's holiday windows (08_story_export)
+    t["day"] = t.start_time_utc.dt.strftime("%Y-%m-%d")
     hols = []
     for name_, h in r["holidays"].items():
-        for series_, both in h["countries_in_both_years"].items():
+        ids = {row[0] for row in groups[name_]["rows"]}
+        rows_ = t[t.topic_id.isin(ids)]
+        for series_ in h["countries_in_both_years"]:
             occ = sorted([o for o in h["occurrences"] if o["series"] == series_ and o["days_in_archive"]], key=lambda o: o["date"])
             if len(occ) < 2:
                 continue
+            sets = [set(rows_[rows_.day.isin({x[1] for x in o["countries_per_day"] if x[2] is not None})].country_code) for o in occ]
+            assert [len(x) for x in sets] == [o["countries_in_window"] for o in occ], f"{series_}: windows differ from the pipeline"
+            anyc = sorted(set().union(*sets))
             d1, d2 = (date.fromisoformat(o["date"]) for o in occ[:2])
             shift = (d2 - d1).days - 365 if d2.year - d1.year == 1 else (d2 - d1).days - 366
-            # day of year of each holiday date, same year basis
+            assert series_ in HOLIDAY_RULE, f"no calendar rule for {series_}"
             hols.append({
-                "name": series_, "moving": abs(shift) > FIXED_MAX_SHIFT, "shift_days": shift,
+                "name": series_, "moving": HOLIDAY_RULE[series_] == "moving", "shift_days": shift,
                 "occurrences": [{"year": o["year"], "date": o["date"], "peak_day": o["peak_day"], "peak_countries": o["peak_countries"],
-                                 "days": [[x[1], x[2]] for x in o["countries_per_day"] if x[2] is not None]} for o in occ[:2]],
-                "both_years": both["country_codes"], "both_years_n": both["countries"]})
+                                 "days": [[x[1], x[2]] for x in o["countries_per_day"] if x[2] is not None]} for o in occ],
+                "countries_any": anyc, "countries_any_n": len(anyc)})
     hols.sort(key=lambda h_: h_["occurrences"][0]["date"])
     write("rituals.json", {
         "note": "Holidays that appear twice in the archive (Halloween, Diwali and Eid al-Adha appear once and are left "
                 "out). Clean holiday groups (hand-checked, 90% precise); countries per UTC day from 10 days before to 5 "
-                "days after each holiday date. moving = its date moved by more than 3 days between the two years "
-                "(shift_days: + later, - earlier). both_years = countries where it trended in both windows.",
+                "days after each holiday date (days = [date, countries]). moving = set by a weekday rule or a lunar "
+                "calendar; fixed = the same calendar date every year (shift_days: observed change of the holiday date, + "
+                "later, - earlier). countries_any = countries where it trended in any of its windows during the period.",
+        "coverage": {"2024": ["2024-11-27", "2024-12-31"], "2025": ["2025-01-01", "2025-12-31"], "2026": ["2026-01-01", "2026-05-17"]},
         "takeaway": "Every year the world returns to the same holidays, even when their dates move.",
         "holidays": hols})
 
@@ -819,6 +839,7 @@ def build_wrapped():
     today_phr = {r["country"]: r["top_phrasing"] for r in load(STORY / "two_clocks.json")["cases"]["weather_today"]["countries"]}
     # "biggest shocks joined" counts the same shocks as the Shocks chart (25) (shocks_chart.json, built first; Belen, Dec. 1)
     chart_set = {r["id"]: r for r in load(OUT / "shocks_chart.json")["shocks"]}
+    hol_any = load(OUT / "rituals.json")["holidays"]  # holidays searched at any time in the period (the Holidays chart)
     _n = collections.Counter(r["label"] for r in chart_set.values())
     _mon = ["Jan.", "Feb.", "March", "April", "May", "June", "July", "Aug.", "Sept.", "Oct.", "Nov.", "Dec."]
     def shock_name(r):  # repeated names (four ChatGPT outages) are told apart by date
@@ -841,7 +862,7 @@ def build_wrapped():
             "waves": [w["story"] for w in c["waves"]["joined"]],
             "scheduled_share": c["appointments"]["appointment_share"], "scheduled_typical": round(typ_sched, 4),
             "weather_hour": c["rituals"]["weather_today_hour"], "weather_phrasings": [today_phr[cc]] if cc in today_phr else [],
-            "holidays_both": c["rituals"]["holidays_both_years"], "holidays_total": 10,
+            "holidays_any": [h_["name"] for h_ in hol_any if cc in h_["countries_any"]], "holidays_total": len(hol_any),
             "twin": {"iso2": c["attention_twin"]["country_code"], "name": c["attention_twin"]["country_name"]},
             "twin_no_sport": {"iso2": c["attention_twin_without_sport"]["country_code"], "name": c["attention_twin_without_sport"]["country_name"]},
             "surprising_twin": c.get("surprising_twin") and {"iso2": c["surprising_twin"]["country_code"], "name": c["surprising_twin"]["country_name"]},

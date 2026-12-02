@@ -304,76 +304,89 @@ export function mountUsualDay(root, data) {
   new ResizeObserver(() => { clearTimeout(rt); rt = setTimeout(render, 150); }).observe(lw);
 }
 
-// ==================================================================== the holiday circle
+// ==================================================================== the holiday circle, one circle per year
+// (docs/SPEC.md, "Holidays v2"): steps 1-3 draw 2024, 2025 and 2026 on one circle (each new year over the earlier
+// ones, which turn grey); step 4 unrolls the circle at January 1 into three stacked timelines, each as long as its
+// coverage, and joins each holiday's peaks across the years. Fixed vs moving by the calendar rule.
 export async function mountHolidays(root, data) {
   const [world, cl] = await loadWorld();
   const G = gnbu();
   const N = neutral();
   const COL = (h) => (h.moving ? G.blue : G.green);
   const hols = data.holidays;
+  const YEARS = [2024, 2025, 2026];
   const scrollyEl = document.getElementById("rit-scrolly");
   const after = document.getElementById("rit-after");
   const announce = liveRegion(root);
   const doy = (s) => { const d = new Date(s); return d3.utcDay.count(d3.utcYear(d), d); }; // 0-based day of year
-  // one spike per day per occurrence
+  const yearOf = (s) => YEARS.indexOf(+s.slice(0, 4));
+  const cov = YEARS.map((y) => data.coverage[y].map(doy)); // [first, last] day of year collected, per year
+  const yearLabel = ["2024 (from Nov. 27)", "2025", "2026 (until May 17)"];
+  // one spike per holiday and day, on the circle of the day's own year
   const spikes = [];
-  hols.forEach((h, hi) => h.occurrences.forEach((o, oi) => o.days.forEach(([day, c]) => spikes.push({ h, hi, oi, day, d: doy(day), c }))));
-  const peaks = hols.flatMap((h, hi) => h.occurrences.map((o, oi) => ({ h, hi, oi, d: doy(o.peak_day), c: o.peak_countries })));
+  hols.forEach((h, hi) => h.occurrences.forEach((o) => o.days.forEach(([day, c]) => {
+    const yi = yearOf(day);
+    if (yi >= 0) spikes.push({ h, hi, day, d: doy(day), c, yi });
+  })));
+  spikes.sort((a, b) => a.yi - b.yi); // older years underneath
+  const peaks = hols.flatMap((h, hi) => h.occurrences.map((o) => ({ h, hi, d: doy(o.peak_day), c: o.peak_countries, yi: yearOf(o.peak_day), day: o.peak_day })));
 
   root.innerHTML = `<div class="hc-svg"></div>`;
   const wrap = root.querySelector(".hc-svg");
   const svg = d3.select(wrap).append("svg").attr("role", "img")
-    .attr("aria-label", `${data.takeaway} Holidays around the year, first and second time: fixed dates (green) land on the same day; moving dates (blue) shift. Arrow keys move holiday by holiday; Enter shows where it was searched both years.`);
+    .attr("aria-label", `${data.takeaway} Holidays around the year, one circle per year (2024 from November 27, 2025, 2026 until May 17): fixed dates (green) land on the same day; moving dates (blue) shift. Arrow keys move holiday by holiday; Enter shows where it was searched during the period.`);
   const gGuide = svg.append("g"), gSp = svg.append("g"), gCon = svg.append("g"), gLab = svg.append("g");
   const tip = createTooltip(root);
-  const st = { step: -1, m: 0, rot: 1, selected: null, filter: "all", grown: 0, second: 0, conn: 0 };
+  // shown: how many years are drawn (0-3, tweened); cur: the year in color (older ones grey); m: circle -> timelines
+  const st = { step: -1, m: 0, shown: 0, cur: 0, selected: null, filter: "all", conn: 0 };
   let W, H, cx, cy, r0, L, xLin, yBase, lenLin;
 
   function layout() {
     W = wrap.clientWidth || 720;
     const phone = W < 560;
-    H = phone ? 380 : Math.min(600, Math.max(460, window.innerHeight * 0.7));
+    H = phone ? 420 : Math.min(640, Math.max(500, window.innerHeight * 0.74));
     const S = Math.min(W, H, phone ? 340 : 600);
     cx = W / 2; cy = H / 2;
     r0 = S * 0.2; L = S * 0.27;
     xLin = d3.scaleLinear([0, 365], [phone ? 8 : 40, W - (phone ? 8 : 40)]);
-    yBase = [H * 0.44, H * 0.92];
-    lenLin = H * 0.32;
+    yBase = [H * 0.3, H * 0.61, H * 0.92];
+    lenLin = H * 0.2;
     svg.attr("viewBox", `0 0 ${W} ${H}`).attr("width", W).attr("height", H);
   }
   const ang = (d) => (d / 365) * 2 * Math.PI - Math.PI / 2;
-  // a spike's base and tip at morph m (0 = circle, 1 = timelines) and rotation progress rot (0 = at the first's date)
-  function geom(s) {
-    const dd = s.oi === 1 && s.h.moving ? s.d - (1 - st.rot) * s.h.shift_days : s.d;
-    const a = ang(dd);
-    const len = (s.c / 125);
+  const grownOf = (yi) => Math.max(0, Math.min(1, st.shown - yi));
+  // a spike's base and tip at morph m (0 = circle, 1 = timelines)
+  function geom(s, g = grownOf(s.yi)) {
+    const a = ang(s.d);
+    const len = s.c / 125;
     const pb = [cx + r0 * Math.cos(a), cy + r0 * Math.sin(a)], pt = [cx + (r0 + len * L) * Math.cos(a), cy + (r0 + len * L) * Math.sin(a)];
-    const lb = [xLin(dd), yBase[s.oi]], lt = [xLin(dd), yBase[s.oi] - len * lenLin];
+    const lb = [xLin(s.d), yBase[s.yi]], lt = [xLin(s.d), yBase[s.yi] - len * lenLin];
     const m = st.m;
-    const g = s.oi === 0 ? st.grown : st.second;
     const tip_ = [pt[0] * (1 - m) + lt[0] * m, pt[1] * (1 - m) + lt[1] * m];
     const base = [pb[0] * (1 - m) + lb[0] * m, pb[1] * (1 - m) + lb[1] * m];
     return [base, [base[0] + (tip_[0] - base[0]) * g, base[1] + (tip_[1] - base[1]) * g]];
   }
   const visible = (h) => st.filter === "all" || (st.filter === "moving" ? h.moving : !h.moving);
+  const ghost = (yi) => st.m < 0.5 && yi < st.cur; // earlier years on the circle: grey
   function draw() {
-    // guides: the circle and month ticks, or two baselines
     gGuide.selectAll("*").remove();
     if (st.m < 0.5) {
       gGuide.append("circle").attr("cx", cx).attr("cy", cy).attr("r", r0).attr("fill", "none").attr("stroke", N.context).attr("opacity", 1 - st.m * 2);
       d3.range(12).forEach((k) => {
-        const d = doy(`2025-${String(k + 1).padStart(2, "0")}-01`) + 14;
-        const a = ang(d);
+        const a = ang(doy(`2025-${String(k + 1).padStart(2, "0")}-01`) + 14);
         gGuide.append("text").attr("x", cx + (r0 - 14) * Math.cos(a)).attr("y", cy + (r0 - 14) * Math.sin(a) + 3).attr("text-anchor", "middle")
           .attr("font-size", 10).attr("fill", N.muted).attr("opacity", 1 - st.m * 2).text(d3.utcFormat("%b")(new Date(Date.UTC(2025, k, 1))));
       });
+      if (st.shown > 0) gGuide.append("text").attr("x", cx).attr("y", cy + 5).attr("text-anchor", "middle").attr("font-size", 15).attr("font-weight", 700)
+        .attr("fill", N.ink).attr("opacity", 1 - st.m * 2).text(YEARS[Math.min(2, Math.round(st.cur))]);
     } else {
-      [0, 1].forEach((oi) => {
-        gGuide.append("line").attr("x1", xLin(0)).attr("x2", xLin(365)).attr("y1", yBase[oi]).attr("y2", yBase[oi]).attr("stroke", N.context).attr("opacity", st.m * 2 - 1);
-        gGuide.append("text").attr("x", xLin(0)).attr("y", yBase[oi] - lenLin - 6).attr("font-size", 11).attr("font-weight", 700).attr("fill", N.ink)
-          .attr("opacity", st.m * 2 - 1).text(oi === 0 ? "First time" : "Second time");
+      // three timelines, each drawn only over the days its year covers
+      YEARS.forEach((y, yi) => {
+        gGuide.append("line").attr("x1", xLin(cov[yi][0])).attr("x2", xLin(cov[yi][1])).attr("y1", yBase[yi]).attr("y2", yBase[yi]).attr("stroke", N.context).attr("opacity", st.m * 2 - 1);
+        gGuide.append("text").attr("x", xLin(0)).attr("y", yBase[yi] - lenLin - 6).attr("font-size", 11).attr("font-weight", 700).attr("fill", N.ink)
+          .attr("opacity", st.m * 2 - 1).text(yearLabel[yi]);
       });
-      d3.range(12).forEach((k) => gGuide.append("text").attr("x", xLin(doy(`2025-${String(k + 1).padStart(2, "0")}-01`) + 14)).attr("y", yBase[1] + 14)
+      d3.range(12).forEach((k) => gGuide.append("text").attr("x", xLin(doy(`2025-${String(k + 1).padStart(2, "0")}-01`) + 14)).attr("y", yBase[2] + 14)
         .attr("text-anchor", "middle").attr("font-size", 10).attr("fill", N.muted).attr("opacity", st.m * 2 - 1).text(d3.utcFormat("%b")(new Date(Date.UTC(2025, k, 1)))));
     }
     const sp = gSp.selectAll("line").data(spikes).join("line").attr("stroke-linecap", "round");
@@ -381,39 +394,52 @@ export async function mountHolidays(root, data) {
       const [b, t] = geom(s);
       d3.select(this).attr("x1", b[0]).attr("y1", b[1]).attr("x2", t[0]).attr("y2", t[1]);
     })
-      .attr("stroke", (s) => (s.oi === 0 && st.second > 0 && st.m < 0.5 ? N.ghost : COL(s.h)))
+      .attr("stroke", (s) => (ghost(s.yi) ? N.ghost : COL(s.h)))
       .attr("stroke-width", (s) => (st.selected === s.h ? 2.6 : 1.8))
-      .attr("opacity", (s) => (s.oi === 1 && st.second === 0 ? 0 : !visible(s.h) ? 0.15 : st.selected && st.selected !== s.h ? 0.35 : 1));
-    // connectors between the two peaks (step 4)
-    gCon.selectAll("line").data(st.conn > 0 ? hols : []).join("line")
-      .attr("x1", (h) => xLin(doy(h.occurrences[0].peak_day))).attr("y1", yBase[0] + 2)
-      .attr("x2", (h) => xLin(doy(h.occurrences[0].peak_day)) + (xLin(doy(h.occurrences[1].peak_day)) - xLin(doy(h.occurrences[0].peak_day))) * st.conn)
-      .attr("y2", (h) => yBase[0] + 2 + (yBase[1] - (h.occurrences[1].peak_countries / 125) * lenLin - 4 - yBase[0] - 2) * st.conn)
-      .attr("stroke", COL).attr("stroke-width", 1).attr("opacity", (h) => (visible(h) ? 0.8 : 0.15));
+      .attr("opacity", (s) => (grownOf(s.yi) === 0 ? 0 : !visible(s.h) ? 0.15 : st.selected && st.selected !== s.h ? 0.35 : 1));
+    // step 4: each holiday's peaks joined across the years (tip of one year's peak to the next year's)
+    const links = [];
+    hols.forEach((h) => {
+      const ps = peaks.filter((p) => p.h === h && p.yi >= 0).sort((a, b) => a.day.localeCompare(b.day));
+      for (let k = 1; k < ps.length; k++) links.push({ h, a: ps[k - 1], b: ps[k] });
+    });
+    const tipOf = (p) => [xLin(p.d), yBase[p.yi] - (p.c / 125) * lenLin];
+    gCon.selectAll("line").data(st.conn > 0 ? links : []).join("line")
+      .attr("x1", (l) => tipOf(l.a)[0]).attr("y1", (l) => tipOf(l.a)[1])
+      .attr("x2", (l) => tipOf(l.a)[0] + (tipOf(l.b)[0] - tipOf(l.a)[0]) * st.conn).attr("y2", (l) => tipOf(l.a)[1] + (tipOf(l.b)[1] - tipOf(l.a)[1]) * st.conn)
+      .attr("stroke", (l) => COL(l.h)).attr("stroke-width", 1).attr("opacity", (l) => (visible(l.h) ? 0.8 : 0.15));
     drawLabels();
   }
   function drawLabels() {
-    const showOcc = st.second > 0 ? 1 : 0;
-    const items = hols.map((h, hi) => {
-      const p = peaks.find((q) => q.hi === hi && q.oi === (st.m >= 0.5 ? 0 : showOcc));
-      const [, t] = geom({ ...p, c: p.c });
-      const moved = h.moving && showOcc && st.m < 0.5 ? ` · ${Math.abs(h.shift_days)} days ${h.shift_days < 0 ? "earlier" : "later"}` : "";
+    // on the circle: each holiday of the year in color, at its peak there; on the timelines: at its first peak
+    const yr = Math.round(st.cur);
+    const items = hols.map((h) => {
+      const own = peaks.filter((p) => p.h === h);
+      const p = st.m >= 0.5 ? own.slice().sort((a, b) => a.day.localeCompare(b.day))[0] : own.find((q) => q.yi === yr);
+      if (!p || (st.m < 0.5 && grownOf(p.yi) < 0.5)) return null;
+      const [, t] = geom(p, 1);
+      const moved = h.moving && st.m < 0.5 && yr === 2 && h.shift_days ? ` · ${Math.abs(h.shift_days)} day${Math.abs(h.shift_days) === 1 ? "" : "s"} ${h.shift_days < 0 ? "earlier" : "later"}` : "";
       return { h, x: t[0], y: t[1], text: h.name + moved };
-    });
-    // keep labels apart: on the circle, per side by height; on the timelines, raise labels that crowd in x
+    }).filter(Boolean);
     if (st.m < 0.5) {
       [true, false].forEach((right) => {
         const side = items.filter((d) => (d.x >= cx) === right).sort((a, b) => a.y - b.y);
         for (let i = 1; i < side.length; i++) if (side[i].y - side[i - 1].y < 13) side[i].y = side[i - 1].y + 13;
       });
     } else {
+      // timelines: place labels left to right; a label rises 13 px at a time until it clears every label already
+      // placed that it would overlap (estimated width from its text)
       const byX = items.slice().sort((a, b) => a.x - b.x);
-      for (let i = 1; i < byX.length; i++) {
-        const near = byX.slice(0, i).filter((d) => Math.abs(d.x - byX[i].x) < 84);
-        if (near.length) byX[i].y = Math.min(byX[i].y, d3.min(near, (d) => d.y) - 13);
-      }
+      const wOf = (d) => d.text.length * 6.2;
+      const placed = [];
+      byX.forEach((d) => {
+        const clash = () => placed.find((q) => Math.abs(q.y - d.y) < 13 && Math.abs(q.x - d.x) < (wOf(q) + wOf(d)) / 2 + 6);
+        let guard = 0;
+        while (clash() && guard++ < 30) d.y -= 13;
+        placed.push(d);
+      });
     }
-    const g = gLab.selectAll("g").data(st.grown > 0.5 ? items : [], (d) => d.h.name).join((en) => { const gg = en.append("g").style("cursor", "pointer"); gg.append("text").attr("class", "halo"); return gg; });
+    const g = gLab.selectAll("g").data(st.shown > 0.5 ? items : [], (d) => d.h.name).join((en) => { const gg = en.append("g").style("cursor", "pointer"); gg.append("text").attr("class", "halo"); return gg; });
     g.select("text").attr("x", (d) => d.x + (st.m < 0.5 ? (d.x >= cx ? 4 : -4) : 0)).attr("y", (d) => d.y - 4)
       .attr("text-anchor", (d) => (st.m >= 0.5 ? (d.x < 60 ? "start" : d.x > W - 60 ? "end" : "middle") : d.x >= cx ? "start" : "end")).attr("font-size", 11).attr("font-weight", 700)
       .attr("fill", (d) => COL(d.h)).attr("opacity", (d) => (visible(d.h) ? 1 : 0.2)).text((d) => d.text);
@@ -427,32 +453,29 @@ export async function mountHolidays(root, data) {
       draw();
     }).on("end", () => { Object.assign(st, target); draw(); done && done(); });
   }
+  // steps: 1 = 2024, 2 = 2025 over 2024, 3 = 2026 over both; 4 = timelines with the peaks joined
   const STATES = [
-    { grown: 1, second: 0, rot: 0, m: 0, conn: 0 },
-    { grown: 1, second: 1, rot: 1, m: 0, conn: 0 },
-    { grown: 1, second: 1, rot: 1, m: 1, conn: 0 },
-    { grown: 1, second: 1, rot: 1, m: 1, conn: 1 },
+    { shown: 1, cur: 0, m: 0, conn: 0 },
+    { shown: 2, cur: 1, m: 0, conn: 0 },
+    { shown: 3, cur: 2, m: 0, conn: 0 },
+    { shown: 3, cur: 2, m: 1, conn: 1 },
   ];
-  const DUR = [800, 1200, 1200, 600];
-  const BEFORE = { grown: 0, second: 0, rot: 0, m: 0, conn: 0 };
+  const DUR = [800, 900, 900, 1400];
+  const BEFORE = { shown: 0, cur: 0, m: 0, conn: 0 };
   function go(i, animate) {
-    const prev = st.step;
     st.step = i;
     const target = i < 0 ? BEFORE : STATES[i];
-    if (!animate || reducedMotion()) { tweenTo(target, 0); }
-    else if (i === 1 && prev === 0) {
-      // second time draws at the first's dates, then moving ones rotate to their own
-      Object.assign(st, { second: 0, rot: 0 });
-      tweenTo({ second: 1 }, 500, () => tweenTo({ rot: 1 }, DUR[1]));
-    } else tweenTo(target, DUR[i]);
+    st.cur = target.cur; // the year in color changes at once; growth and the unrolling are tweened
+    if (!animate || reducedMotion()) tweenTo(target, 0);
+    else tweenTo(target, DUR[i]);
     if (i === 3 && !st.selected) {
       const ram = hols.find((h) => h.name === "Ramadan");
-      if (animate) setTimeout(() => { if (!st.selected) select(ram, true); }, 700); else select(ram, true);
+      if (animate) setTimeout(() => { if (!st.selected) select(ram, true); }, 900); else select(ram, true);
     }
     unlock(i === 3);
   }
 
-  // ------------------------------------------------------------------ tap a holiday: countries both years
+  // ------------------------------------------------------------------ click a holiday: countries during the period
   const iso2name = new Map(cl.countries.map((c) => [c.iso2, c.name]));
   const isoById = new Map(cl.countries.map((c) => [c.id, c.iso2]));
   const land = world; // shared land (lib/world.js)
@@ -486,6 +509,7 @@ export async function mountHolidays(root, data) {
   const textEl = after.querySelector(".hc-text");
   const msvg = d3.select(mapEl).append("svg").attr("role", "img");
   const PRIORITY = ["JP", "MX", "BR", "AR", "US", "GB", "IN", "ID", "NG", "KR", "DE", "FR", "SA", "PK", "IR", "TR", "EG", "AU", "CA", "ZA"];
+  const fmtD = d3.utcFormat("%b. %-d, %Y");
   function select(h, quiet) {
     st.selected = h;
     pick.value = h.name;
@@ -494,15 +518,16 @@ export async function mountHolidays(root, data) {
     const proj = d3.geoEqualEarth().fitWidth(Wm, { type: "FeatureCollection", features: land });
     const path = d3.geoPath(proj);
     const Hm = Math.ceil(path.bounds({ type: "FeatureCollection", features: land })[1][1]) + 2;
-    const both = new Set(h.both_years);
+    const any = new Set(h.countries_any);
     msvg.attr("viewBox", `0 0 ${Wm} ${Hm}`).attr("width", Wm).attr("height", Hm)
-      .attr("aria-label", `Map of the ${h.both_years_n} countries where ${h.name} trended both years.`);
+      .attr("aria-label", `Map of the ${h.countries_any_n} countries where ${h.name} trended during the period.`);
     msvg.selectAll("path").data(land).join("path").attr("d", path).attr("stroke", N.paper).attr("stroke-width", 0.4)
-      .transition().duration(ms(300)).attr("fill", (f) => (both.has(isoById.get(f.id)) ? COL(h) : N.land));
-    const incl = PRIORITY.filter((c) => both.has(c)).slice(0, 4).map((c) => iso2name.get(c));
-    const [o1, o2] = h.occurrences;
-    const when = h.moving ? ` Its date moved ${Math.abs(h.shift_days)} days ${h.shift_days < 0 ? "earlier" : "later"} (${o1.date} → ${o2.date}).` : "";
-    textEl.innerHTML = `<b>${h.name}</b> trended in <b>${h.both_years_n} countries both years</b>${incl.length ? `, including ${incl.slice(0, -1).join(", ")}${incl.length > 1 ? " and " : ""}${incl[incl.length - 1]}` : ""}. Its widest days: ${o1.peak_countries} countries in ${o1.year}, ${o2.peak_countries} in ${o2.year}.${when}`;
+      .transition().duration(ms(300)).attr("fill", (f) => (any.has(isoById.get(f.id)) ? COL(h) : N.land));
+    const incl = PRIORITY.filter((c) => any.has(c)).slice(0, 4).map((c) => iso2name.get(c));
+    const occ = h.occurrences;
+    const widest = occ.map((o) => `${o.peak_countries} countries in ${o.year}`).join(", ");
+    const when = h.moving ? ` Its date: ${occ.map((o) => fmtD(new Date(o.date))).join(" → ")}.` : "";
+    textEl.innerHTML = `<b>${h.name}</b> trended in <b>${h.countries_any_n} countries during the period</b>${incl.length ? `, including ${incl.slice(0, -1).join(", ")}${incl.length > 1 ? " and " : ""}${incl[incl.length - 1]}` : ""}. Its widest days: ${widest}.${when}`;
     if (!quiet) announce(textEl.textContent);
   }
   // hover a spike: holiday, day, countries
@@ -513,11 +538,9 @@ export async function mountHolidays(root, data) {
     tip.show(`<div class="tt-title">${s.h.name}</div><div>${fmt(new Date(s.day))}: ${s.c} countries</div><div class="tt-muted">${s.h.moving ? "moving date" : "fixed date"}</div>`, ev);
   }).on("pointerleave", () => tip.hide())
     .on("click", (ev) => { const s = d3.select(ev.target).datum(); if (s && s.h && st.step >= 3) { ev.stopPropagation(); select(s.h); } });
-  // keyboard: arrows move holiday by holiday; Enter selects
-  let ki = -1;
   keyNav(svg.node(), {
     items: () => hols.map((h) => ({ h, el: null })),
-    onFocus: ({ h }, i) => { ki = i; st.selected = h; draw(); tip.show(`<div class="tt-title">${h.name}</div><div>${h.occurrences.map((o) => `${o.year}: ${o.peak_countries} countries`).join(" · ")}</div>`, null, gLab.node()); },
+    onFocus: ({ h }) => { st.selected = h; draw(); tip.show(`<div class="tt-title">${h.name}</div><div>${h.occurrences.map((o) => `${o.year}: ${o.peak_countries} countries`).join(" · ")}</div>`, null, gLab.node()); },
     onEnter: ({ h }) => select(h),
     onEscape: () => { tip.hide(true); },
     onBlur: () => tip.hide(),
@@ -526,11 +549,11 @@ export async function mountHolidays(root, data) {
 
   showTheData(after, {
     methodology: "holidays",
-    caption: "Holidays that came twice: widest day and countries both years",
+    caption: "Holidays: date rule, widest day each time, and countries during the period",
     columns: [{ key: "name", label: "Holiday" }, { key: "type", label: "Date" },
       { key: "d1", label: "First date" }, { key: "p1", label: "Widest day, first (countries)", num: true },
       { key: "d2", label: "Second date" }, { key: "p2", label: "Widest day, second", num: true },
-      { key: "shift_days", label: "Shift (days)", num: true }, { key: "both_years_n", label: "Countries both years", num: true }],
+      { key: "countries_any_n", label: "Countries during the period", num: true }],
     rows: hols.map((h) => ({ ...h, type: h.moving ? "moving" : "fixed", d1: h.occurrences[0].date, p1: h.occurrences[0].peak_countries, d2: h.occurrences[1].date, p2: h.occurrences[1].peak_countries })),
   });
 

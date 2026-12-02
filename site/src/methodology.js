@@ -63,7 +63,7 @@ export const METHODS = {
   holidays: [
     `${SOURCE}`,
     "Holidays that appear twice in the archive (Halloween, Diwali and Eid al-Adha appear once and are left out). Each holiday is a hand-checked group of topics (about 90% precise). Countries are counted per UTC day, from 10 days before each holiday date to 5 days after.",
-    "A holiday is “moving” when its date shifted by more than 3 days between the two years. “Both years” counts the countries where it trended in both windows. A national trend can come from a minority community, travelers or the news. As of 2026-05-17.",
+    "One circle per calendar year: 2024 (collected from Nov. 27 only), 2025 (the full year) and 2026 (until May 17); each spike is drawn in the year of its day. A holiday is “fixed” when it falls on the same calendar date every year (New Year, Christmas, Valentine’s Day, International Women’s Day) and “moving” when a weekday rule or a lunar calendar sets it (Black Friday, Mother’s Day, Easter, Ramadan, Eid al-Fitr, Lunar New Year). Clicking a holiday shows the countries where it trended in any of its windows during the period. A national trend can come from a minority community, travelers or the news. As of 2026-05-17.",
     MAPS,
   ],
   clocks: [
