@@ -309,6 +309,9 @@ table.data th[aria-sort="descending"] button::after { content: " ▼"; font-size
 .sh-card { position: absolute; right: 0; top: 96px; width: 300px; background: var(--paper); border: 1px solid var(--rule);
   box-shadow: 0 4px 18px rgba(18, 26, 38, .16); padding: 14px 16px; z-index: 25; font-family: var(--sans); }
 .sh-card .tt-close { display: block; }
+.sh-widest { list-style: none; margin: 10px 0 0; padding: 0; }
+.sh-widest li { margin: 6px 0 0; }
+.sh-desc { font-size: 14px; line-height: 1.45; margin: 6px 0 4px; }
 .sh-facts { font-size: 13px; line-height: 1.5; margin: 6px 0 10px; }
 .sh-mini { margin-top: 8px; }
 .mm-counter { font-size: 12px; color: var(--muted); margin: 4px 0 0; }

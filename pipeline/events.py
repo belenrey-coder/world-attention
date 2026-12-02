@@ -25,6 +25,19 @@ import pandas as pd
 EVENT_BEFORE_H = 2
 EVENT_AFTER_H = 24
 REVIEW_FILE = "event_groups_review.csv"
+# Outage events merged by hand (Belen, Dec. 1, 2026; DECISIONS.md Step 9 round 46): searching for an alternative during
+# an outage is part of the outage. The absorbed moment's topics join the host event's group (rows in
+# event_groups_review_extra.csv), and the absorbed moment is no longer a chart shock of its own.
+# absorbed moment_id -> host (event) moment_id
+EVENT_MERGES = {
+    219121: 461851,  # Google Gemini, 2025-01-23 11:40 -> ChatGPT outage, 2025-01-23
+    219168: 461932,  # Google Gemini, 2025-06-10 09:00 -> ChatGPT outage, 2025-06-10 (~08:45 UTC)
+    105646: 219225,  # ChatGPT outage topic, 2026-02-03 20:10 -> the Feb. 3, 2026 event (hosted by the Gemini moment)
+    105460: 114038,  # ChatGPT, 2025-11-18 09:00 -> Cloudflare outage, 2025-11-18
+    462007: 114038,  # ChatGPT, 2025-11-18 11:40 -> Cloudflare outage, 2025-11-18
+}
+# host events shown under another name (the host moment's topic is not the service that failed)
+EVENT_NAMES = {219225: "ChatGPT"}
 MANY_CANDIDATES = 25      # events with more candidates than this are flagged as generic matches
 ACCEPT_VALUES = {"yes", "y", "1", "true", "accept", "accepted", "x"}
 

@@ -404,7 +404,7 @@ chart = shocks[:CHART_N]      # the chart set: the 60 widest shocks (verificatio
 # by moment reach (ranks 61-100 were checked: only 14 could reach the old 60th, and those were verified and grouped)
 CHART_POOL_N = 100
 if EVENT_GROUPS is not None:
-    pool_ = [x for x in shocks[:CHART_POOL_N] if x["verified"]]
+    pool_ = [x for x in shocks[:CHART_POOL_N] if x["verified"] and x["moment_id"] not in EV.EVENT_MERGES]  # merged outages: one event
     for x in pool_:
         grp = {x["topic_id"]} | EVENT_GROUPS.get(x["moment_id"], set())
         em = EV.metrics(t, grp, pd.Timestamp(x["date_utc"].replace("Z", ""), tz="UTC"))

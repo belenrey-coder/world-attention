@@ -1787,3 +1787,17 @@ _Updated 2026-11-09, after the short-string, sport, 19:00 UTC and Wrapped fixes 
 5. **How the site gets its data** is undecided. `data/export/` is git-ignored for now. The export now carries `is_sport` on global moments and `low_data` / `time_of_day_source` on Wrapped cards; `busiest_hour` is gone.
 6. **Git:** nothing is committed yet. `docs/validation_key*.csv` is git-ignored and must never be published.
 7. **Scope:** steps 3g (linking) and 4–7 go beyond the original brief. No new steps or features are added without your approval.
+
+### Step 9 round 46: outage events merged (2026-12-01)
+- **Rule (Belen, Dec. 1):** searching for an alternative during an outage is part of the outage, and event reach counts any topic of the same event. Four outage events are merged by hand. The absorbed moments' topics join the host event's group (rows marked "hand merge" in `docs/event_groups_review_extra.csv`, git-ignored), and the absorbed moments are no longer chart shocks of their own (`pipeline/events.py` `EVENT_MERGES`, read by `08_story_export.py`).
+  - Google Gemini, 2025-01-23 11:40 (moment 219121) → ChatGPT outage, 2025-01-23 (461851).
+  - Google Gemini, 2025-06-10 09:00 (219168) → ChatGPT outage, 2025-06-10 (461932, ChatGPT down about 08:45 UTC); group adds Google Gemini and ChatGPT outage.
+  - ChatGPT outage topic, 2026-02-03 20:10 (105646) → the Feb. 3, 2026 event, hosted by the Google Gemini moment (219225, hand-verified and in the chart pool) and shown as "ChatGPT down" (`EVENT_NAMES`); group adds ChatGPT outage and ChatGPT. ChatGPT went down about 20:18 UTC.
+  - ChatGPT, 2025-11-18 09:00 (105460) and 11:40 (462007) → Cloudflare outage, 2025-11-18 (114038); group adds both ChatGPT topics.
+- **Gemini check:** none of the three Gemini moments has a status-type search about Gemini itself ("gemini down", "not working", "error" and the like, in any language). Their searches: Jan. 23, 2025 "gemini" (94 trends), "gemini ai" (3); Jun. 10, 2025 "gemini" (88), "gemini ai" (12), "google gemini" (1), "google gemini ai" (1); Feb. 3, 2026 "gemini" (93), "gemini ai" (3), "google gemini" (2). No other topic in the windows pairs "gemini" with a status word. All three merges stand.
+- **Rerun:** `make story`, then `scripts/export_site_data.py shocks days wrapped`. No Claude calls.
+- **What moved:**
+  - Event reach: Cloudflare outage 99 → 117 countries; ChatGPT Jan. 23, 2025 stays 123 (Gemini added no new country); ChatGPT Jun. 10, 2025 enters the chart at 107; the Feb. 3, 2026 event (94) is now ChatGPT down.
+  - The chart's 30: out Google Gemini (Jan. 23 and Jun. 10, 2025) and ChatGPT (Nov. 18, 2025); in ChatGPT down (Jun. 10, 2025), Robert Duvall (87) and Edoardo Bove (86). No tie at 30th (31st: 85). Types: 20 deaths, 7 outages, 2 politics or conflict, 1 other. 23 of the 30 reach half their countries within an hour.
+  - Moment-level statistics are unchanged: 589 sport-free shock moments, 601 flagged by the rule alone, estimate 474 [399, 546]. Counted as events, the five absorbed moments make 589 shocks 584 events (rule: 596 flagged, about 470 true).
+  - `days.json` top-5 reach basis 154 / 2,130 / 66 → 155 / 2,132 / 63; Wrapped chart shocks joined max 60 → 59.

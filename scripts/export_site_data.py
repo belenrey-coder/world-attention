@@ -341,6 +341,42 @@ def build_local():
 SHOCK_TYPES = ["death", "outage", "politics or conflict", "other"]
 
 
+# event-card descriptions (Belen, Dec. 1, 2026): from each event's searches, topics and hand labels; four from news
+# reports: Diogo Jota (CNN, Sky Sports), Chuck Norris (NPR, CNN), El Mencho (CNN, NPR), Edoardo Bove (CBS Sports,
+# beIN Sports). Keyed by moment id.
+SHOCK_DESCRIPTIONS = {
+    461851: "ChatGPT stopped responding; 120 countries were searching for it within an hour. Many searched for Gemini instead.",
+    671190: "The Vatican announced that Pope Francis had died; searches turned to his death, his last appearance and the election of the next pope.",
+    148025: "Liverpool forward Diogo Jota and his brother André Silva died in a car accident in Spain; searches started in Portugal.",
+    461839: "ChatGPT went down late in the evening (UTC); 117 countries were searching for it within an hour.",
+    740930: "Venezuela was searched in 119 countries alongside Nicolás Maduro, Caracas and Donald Trump; people asked who Venezuela’s president was and about a curfew.",
+    667897: "Wrestler Hulk Hogan died; searches asked how he died and named Brooke Hogan.",
+    114038: "Cloudflare failed, and ChatGPT went down with it; searches included “cloudflare down” and the error “please unblock challenges.cloudflare.com to proceed”, alongside X and Canva.",
+    598590: "Chuck Norris, star of Walker, Texas Ranger, died at 86; searches asked how he died.",
+    618681: "Eric Dane, Mark Sloan in Grey’s Anatomy, died; searches mentioned ALS.",
+    490952: "Ozzy Osbourne of Black Sabbath died; searches asked how he died.",
+    577493: "Michelle Trachtenberg, Georgina in Gossip Girl, died; searches asked the cause and mentioned a liver transplant.",
+    583579: "Former US president Jimmy Carter died.",
+    543433: "Top Gun actor Val Kilmer died; searches mentioned pneumonia.",
+    461932: "ChatGPT went down in the morning (UTC); searches in many languages asked whether it was down, and many searched for Gemini instead.",
+    504567: "Actor Gene Hackman died; searches asked how and named Betsy Arakawa.",
+    144791: "Diane Keaton, of Annie Hall, died; searches asked the cause.",
+    558775: "Twin Peaks director David Lynch died; searches mentioned emphysema.",
+    610749: "Rob Reiner died; searches named Michele Singer Reiner and Nick Reiner.",
+    800636: "Roblox stopped working; players searched “is roblox down” and error code 9007, and some searches mentioned AWS.",
+    219225: "ChatGPT went down in the evening (UTC), and many searched for Gemini instead: 93 countries were searching within an hour.",
+    87282: "Brigitte Bardot died; searches, first in France, Belgium and Switzerland, named Bernard d’Ormale and Nicolas Charrier and recalled Le Mépris.",
+    571612: "Michael Madsen, of Reservoir Dogs and Kill Bill, died.",
+    735702: "Spotify stopped working; searches asked “is spotify down” and “spotify not working”, starting in Europe.",
+    626989: "Dawson’s Creek actor James Van Der Beek died; searches mentioned colorectal cancer.",
+    457829: "Call of Duty co-creator Vince Zampella died in a car crash; searches mentioned a Ferrari 296 GTS.",
+    661738: "Julian McMahon, of Nip/Tuck and Charmed, died; searches mentioned cancer.",
+    611447: "Mexico’s army killed Nemesio Oseguera Cervantes, “El Mencho”, leader of the Jalisco New Generation Cartel; searches mentioned Jalisco, Puerto Vallarta and cartel violence.",
+    440681: "OnlyFans owner Leonid Radvinsky died; searches asked the cause.",
+    525056: "Actor Robert Duvall died; searches recalled Tom Hagen and Apocalypse Now and named Luciana Pedraza.",
+    439741: "Fiorentina’s Edoardo Bove collapsed from cardiac arrest during a match against Inter; the game was abandoned and he survived.",
+}
+
 SHOCKS_SHOWN = 30  # the Shocks chart: the 30 widest hand-verified shocks by event reach (Belen, Dec. 1)
 
 
@@ -371,11 +407,12 @@ def build_shocks():
         mins = em["minutes"]
         typ = m["kind"] if m["kind"] in ("death", "outage") else (
             "politics or conflict" if m.get("sub_kind") == "politics or conflict" else "other")
-        name = m["name"]
+        name = EV.EVENT_NAMES.get(m["moment_id"], m["name"])  # merged outage events shown by the service that failed
         label = f"{name} down" if typ == "outage" and not re.search(r"down|outage", name, re.I) else name
         t0 = first.iloc[0]
         rows.append({
             "id": m["moment_id"], "name": name, "label": label, "type": typ,
+            "description": SHOCK_DESCRIPTIONS.get(m["moment_id"]),
             "date": f"{t0:%Y-%m-%d}", "first_utc": f"{t0:%Y-%m-%dT%H:%MZ}",
             "third_utc": f"{em['reference_utc']:%Y-%m-%dT%H:%MZ}",
             "countries_24h": em["event_reach"], "within_1h": em["event_reach_60"],
@@ -386,6 +423,8 @@ def build_shocks():
     rows.sort(key=lambda r: (-r["countries_24h"], -r["within_1h"]))
     cut = rows[SHOCKS_SHOWN - 1]["countries_24h"]
     rows = [r for r in rows if r["countries_24h"] >= cut]  # the 30 widest, plus any tied with the 30th
+    missing = [r["label"] for r in rows if not r["description"]]
+    assert not missing, f"no description for {missing}"
     counts = {k: sum(r["type"] == k for r in rows) for k in SHOCK_TYPES}
     write("shocks_chart.json", {
         "note": f"The {len(rows)} widest shocks (unscheduled global moments, each checked by hand), at event level: the main "
@@ -755,6 +794,7 @@ def build_days():
 
 
 def build_wrapped():
+    import collections
     import glob
     import statistics
     cards = {json.loads(Path(p_).read_text())["country_code"]: json.loads(Path(p_).read_text())
@@ -764,16 +804,24 @@ def build_wrapped():
     best_local = max(full, key=lambda c: c["local_share"])
     # weather "today" phrasing only ("weather tomorrow" is cut from the article)
     today_phr = {r["country"]: r["top_phrasing"] for r in load(STORY / "two_clocks.json")["cases"]["weather_today"]["countries"]}
+    # "biggest shocks joined" counts the same 30 as the Shocks chart (shocks_chart.json, built first; Belen, Dec. 1)
+    chart30 = {r["id"]: r for r in load(OUT / "shocks_chart.json")["shocks"]}
+    _n = collections.Counter(r["label"] for r in chart30.values())
+    _mon = ["Jan.", "Feb.", "March", "April", "May", "June", "July", "Aug.", "Sept.", "Oct.", "Nov.", "Dec."]
+    def shock_name(r):  # repeated names (four ChatGPT outages) are told apart by date
+        y, mo, d = r["date"].split("-")
+        return f'{r["label"]} ({_mon[int(mo) - 1]} {int(d)}, {y})' if _n[r["label"]] > 1 else r["label"]
     for cc, c in cards.items():
         sh = c["shocks"]
-        top_shocks = sorted(sh["chart_shocks_joined"], key=lambda x: -(x["event_reach"] or 0))[:3]
+        joined30 = [chart30[x["moment_id"]] for x in sh["chart_shocks_joined"] if x["moment_id"] in chart30]
+        top_shocks = sorted(joined30, key=lambda r: (-r["countries_24h"], -r["within_1h"]))[:3]
         out = {
             "iso2": cc, "name": c["country_name"], "low_data": c["low_data"],
             "local_share": c["local_share"], "local_rank": c["local_share_rank"], "local_rank_of": c["local_share_rank_of"],
             "local_top5": [x["name"] for x in c["uniquely_local_top5"]],
             "global_joined": sh["global_moments_joined"], "global_total": sh["global_moments"],
-            "shocks_joined": sh["chart_shocks_joined_n"], "shocks_total": sh["chart_shocks"],
-            "biggest_shocks": [{"name": x["name"], "date": x["date_utc"][:10], "countries": x["event_reach"]} for x in top_shocks],
+            "shocks_joined": len(joined30), "shocks_total": len(chart30),
+            "biggest_shocks": [{"name": shock_name(x), "date": x["date"], "countries": x["countries_24h"]} for x in top_shocks],
             "first3_share": sh["first3_share"], "first3_rank": sh["first3_share_rank_without_low_data"],
             "first3_rank_of": sh["first3_share_rank_of"], "feed_minutes": sh["feed_median_minutes_between_starts"],
             "waves_joined": c["waves"]["joined_n"], "waves_total": c["waves"]["stories"],

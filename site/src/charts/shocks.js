@@ -1,47 +1,48 @@
 // Chapter 2 · Shocks (docs/SPEC.md, Chapter 2): the 30 widest shocks as step lines, x = 0 to 3 hours from the third
-// country, y = countries reached. Step 1: four stories over grey context. Step 2: every line takes its type color and
-// the legend becomes the counts. Nothing moves between steps.
+// country, y = countries reached. Five steps, only color changes: 1 all grey; 2 deaths, 3 outages, 4 politics or
+// conflict in their color; 5 the widest of each type, labelled. The legend filter and the measure toggle unlock at 5.
 import * as d3 from "d3";
 import { scrolly } from "../lib/scrolly.js";
 import { createTooltip } from "../lib/tooltip.js";
 import { showTheData } from "../lib/table.js";
-import { searchBox } from "../lib/search.js";
 import { keyNav, ms, reducedMotion, onEscape, liveRegion } from "../lib/a11y.js";
 import { gnbu, neutral } from "../lib/colors.js";
 import { miniMap } from "./minimap.js";
 
-// the four stories of step 1, by name and date
-const FOUR = [
-  { name: "ChatGPT", date: "2025-01-23", note: "tied for the widest: 123 countries" },
-  { name: "Pope Francis", date: "2025-04-21", note: "123 countries, half in 10 min" },
-  { name: "Diogo Jota", date: "2025-07-03", note: "122 countries in a day" },
-  { name: "Venezuela", date: "2026-01-03", note: "kept spreading for hours" },
+// step 5: the widest shock of each type, by name and date (note: the label under the name; null = its reach)
+const WIDEST = [
+  { name: "Pope Francis", date: "2025-04-21", note: "half of his 123 countries in ten minutes" },
+  { name: "ChatGPT", date: "2025-01-23", note: "120 of its 123 countries within an hour" },
+  { name: "Venezuela", date: "2026-01-03", note: "55 countries in the first hour, 119 within a day" },
 ];
+// steps 2-4 color their types: deaths; outages; politics or conflict and the one other (Edoardo Bove)
+const STEP_TYPE = { 1: ["death"], 2: ["outage"], 3: ["politics or conflict", "other"] };
+const LAST = 4; // step 5
 
 export function mountShocks(root, data) {
   const G = gnbu();
   const N = neutral();
-  const TYPE_COLOR = { death: G.deep, outage: G.sky, "politics or conflict": G.green, other: N.faint };
+  const TYPE_COLOR = { death: G.deep, outage: G.sky, "politics or conflict": G.green, other: G.teal };
   // types with no shock among the shown ones get no legend button (no empty filter)
   const TYPES = data.types.filter((tp) => data.counts[tp] > 0);
   const TYPE_PLURAL = { death: "deaths", outage: "outages", "politics or conflict": "politics or conflict", other: "other" };
   const shocks = data.shocks; // sorted by reach
   const minutes = data.curve_minutes;
-  const fourIds = new Map();
-  FOUR.forEach((f) => {
+  const fourIds = new Map(); // the widest of each type -> its note
+  WIDEST.forEach((f) => {
     const s = shocks.find((x) => x.name === f.name && x.date === f.date);
-    if (s) fourIds.set(s.id, f.note);
+    if (s) fourIds.set(s.id, f.note || `${s.countries_24h} countries in 24 h`);
   });
+  const unlocked = () => st.step >= LAST;
   const scrollyEl = document.getElementById("shocks-scrolly");
   const after = document.getElementById("shocks-after");
   const announce = liveRegion(root);
 
   root.innerHTML = `
-    <p class="chart-title">Most shocks reach half their countries within an hour</p>
-    <p class="chart-sub">The ${data.shocks.length} shocks that reached the most countries, about the top 5%, each checked by hand. Each line is one event, timed from the third country to start searching.</p>
+    <p class="chart-title">The top 5% of shocks in 18 months</p>
+    <p class="chart-sub">Each line is one event, timed from the third country to start searching.</p>
     <div class="legend sh-legend" role="group" aria-label="Shock types"></div>
     <div class="controls sh-controls">
-      <span class="sh-search"></span>
       <span class="seg" role="group" aria-label="Measure">
         <button type="button" data-m="count" aria-pressed="true">Countries reached</button>
         <button type="button" data-m="share" aria-pressed="false">Share of its final reach</button>
@@ -58,7 +59,8 @@ export function mountShocks(root, data) {
   const labelList = root.querySelector(".sh-labels-list");
 
   // ------------------------------------------------------------------ state
-  const st = { step: 0, measure: "count", filter: null, search: null, selected: null, hover: null, drawn: false };
+  const st = { step: 0, measure: "count", filter: null, selected: null, hover: null, drawn: false };
+  const controls = root.querySelector(".sh-controls");
 
   const svg = d3.select(plot).append("svg").attr("role", "img").attr("aria-roledescription", "chart")
     .attr("aria-label", `${data.takeaway} Step lines for the ${data.shocks.length} widest shocks: ${TYPES.map((tp) => `${data.counts[tp]} ${TYPE_PLURAL[tp]}`).join(", ")}. Arrow keys move through the lines in order of reach; Enter opens a line.`);
@@ -77,24 +79,19 @@ export function mountShocks(root, data) {
   }
 
   // ------------------------------------------------------------------ styling from state
+  // a line responds to hover, click and labels unless a filter hides its type
+  const live = (s) => !st.filter || s.type === st.filter;
   function lineStyle(s) {
     const isFour = fourIds.has(s.id);
-    const hot = st.hover === s.id || st.selected === s.id;
-    const match = st.search === s.id;
-    let color, width, op;
-    if (st.step === 0) {
-      color = isFour ? TYPE_COLOR[s.type] : N.context;
-      width = isFour ? 3 : 1;
-      op = 1;
-    } else {
-      color = TYPE_COLOR[s.type];
-      width = 1.5;
-      op = 0.9;
-      if (st.filter && s.type !== st.filter) op = 0.15;
-    }
-    if (st.search != null) { op = match ? 1 : 0.15; width = match ? 3 : width; }
-    if (hot) { color = st.step === 0 && !isFour ? N.ink : d3.color(color).darker(0.6).formatHex(); width = 3; op = 1; }
-    return { color, width, op, front: hot || match || (st.step === 0 && isFour) };
+    const hot = (st.hover === s.id || st.selected === s.id) && live(s);
+    let color = N.context, width = 1, op = 1, front = false;
+    if (st.filter) {
+      if (s.type === st.filter) { color = TYPE_COLOR[s.type]; width = 1.5; op = 0.9; front = true; } else op = 0.15;
+    } else if (STEP_TYPE[st.step]) {
+      if (STEP_TYPE[st.step].includes(s.type)) { color = TYPE_COLOR[s.type]; width = 1.5; front = true; }
+    } else if (st.step >= LAST && isFour) { color = TYPE_COLOR[s.type]; width = 3; front = true; }
+    if (hot) { color = color === N.context ? N.ink : d3.color(color).darker(0.6).formatHex(); width = 3; op = 1; front = true; }
+    return { color, width, op, front };
   }
   function restyle(dur = ms(300)) {
     const sel = gLines.selectAll("path.line");
@@ -104,7 +101,9 @@ export function mountShocks(root, data) {
       .attr("stroke-width", function () { return this.__st.width; }).attr("opacity", function () { return this.__st.op; });
     drawLabels();
     drawLegend();
-    resetBtn.hidden = !(st.filter || st.search != null || st.selected != null);
+    // the legend filter and the measure toggle appear at step 5 (their space is kept, so nothing moves)
+    legend.style.visibility = controls.style.visibility = unlocked() ? "visible" : "hidden";
+    resetBtn.hidden = !(st.filter || st.selected != null);
   }
 
   // ------------------------------------------------------------------ layout
@@ -147,7 +146,7 @@ export function mountShocks(root, data) {
   }
   function buildVoronoi() {
     pts = [];
-    shocks.forEach((s) => minutes.forEach((m, i) => {
+    shocks.filter(live).forEach((s) => minutes.forEach((m, i) => {
       pts.push([x(m), y(yVal(s, i)), s]);
       if (i + 1 < minutes.length) pts.push([x(minutes[i + 1]) - 0.5, y(yVal(s, i)), s]); // the step's flat part
     }));
@@ -156,7 +155,8 @@ export function mountShocks(root, data) {
 
   // ------------------------------------------------------------------ labels and legend
   function drawLabels() {
-    const show = shocks.filter((s) => (st.step === 0 && fourIds.has(s.id)) || st.search === s.id || st.selected === s.id);
+    // step 5: the widest of each type; with a filter, only lines of that type are labelled
+    const show = shocks.filter((s) => live(s) && ((st.step >= LAST && fourIds.has(s.id)) || st.selected === s.id));
     // each note wraps to the right margin (never past the chart's edge); labels are spaced by their real height
     const room = M.r - 12; // 8 px gap from the plot + 4 px for the halo
     const items = show.map((s) => ({ s, y: y(yVal(s, minutes.length - 1)),
@@ -200,14 +200,21 @@ export function mountShocks(root, data) {
       b.className = "legend-btn";
       const n = data.counts[tp];
       b.innerHTML = `<i class="swatch" style="background:${TYPE_COLOR[tp]}"></i>` +
-        (st.step === 0 ? (tp === "politics or conflict" ? "Politics or conflict" : tp[0].toUpperCase() + tp.slice(1)) : `<b>${n}</b> ${TYPE_PLURAL[tp]}`);
-      b.disabled = st.step === 0;
+        `<b>${n}</b> ${TYPE_PLURAL[tp]}`;
+      b.disabled = !unlocked();
       b.setAttribute("aria-pressed", String(st.filter === tp));
-      b.addEventListener("click", () => { st.filter = st.filter === tp ? null : tp; restyle(); });
+      b.addEventListener("click", () => { setFilter(st.filter === tp ? null : tp); });
       legend.appendChild(b);
     });
-    if (st.step === 0) legend.insertAdjacentHTML("beforeend", `<span><i class="swatch" style="background:${N.context}"></i>Other widest shocks</span>`);
-    else legend.insertAdjacentHTML("beforeend", `<span class="tt-muted">of the widest ${data.shocks.length} · tap a type to filter</span>`);
+    legend.insertAdjacentHTML("beforeend", `<span class="tt-muted">of the widest ${data.shocks.length} · click a type to filter</span>`);
+  }
+  function setFilter(tp) {
+    st.filter = tp;
+    st.hover = null;
+    tip.hide(true);
+    if (st.selected != null && !live(shocks.find((s) => s.id === st.selected))) closeCard();
+    buildVoronoi();
+    restyle();
   }
 
   // ------------------------------------------------------------------ hover, tap, keyboard
@@ -238,8 +245,8 @@ export function mountShocks(root, data) {
     .style("cursor", "pointer");
   keyNav(svg.node(), {
     items: () => shocks.map((s) => ({ s, el: document.getElementById(`sh-${s.id}`) })),
-    onFocus: ({ s, el }) => { st.hover = s.id; restyle(0); tip.show(tipHtml(s), null, el); announce(`${s.label}, ${s.countries_24h} countries`); },
-    onEnter: ({ s }) => openCard(s),
+    onFocus: ({ s, el }) => { if (!live(s)) return; st.hover = s.id; restyle(0); tip.show(tipHtml(s), null, el); announce(`${s.label}, ${s.countries_24h} countries`); },
+    onEnter: ({ s }) => { if (live(s)) openCard(s); },
     onEscape: () => closeCard(),
     onBlur: () => { st.hover = null; restyle(0); tip.hide(); },
   });
@@ -256,6 +263,7 @@ export function mountShocks(root, data) {
       <p class="kicker" style="color:${TYPE_COLOR[s.type] === N.faint ? N.muted : TYPE_COLOR[s.type]}">${s.type}</p>
       <p class="chart-title" id="sh-card-title">${s.label}</p>
       <p class="chart-sub">${fmtDate(new Date(s.first_utc))}, first trending ${first} UTC</p>
+      ${s.description ? `<p class="sh-desc">${s.description}</p>` : ""}
       <p class="sh-facts"><b>${s.countries_24h}</b> countries in 24 hours · <b>${s.within_1h}</b> within an hour<br>Half of them within ${s.minutes_to_half} minutes</p>
       <button type="button" class="sh-replay">▶ Replay it on the opening map</button>
       <div class="sh-mini"></div>
@@ -279,12 +287,6 @@ export function mountShocks(root, data) {
   onEscape(closeCard);
 
   // ------------------------------------------------------------------ controls
-  searchBox(root.querySelector(".sh-search"), {
-    label: "Find a shock", placeholder: "Find a shock (e.g. “Ozzy”)",
-    items: shocks.map((s) => ({ id: s.id, name: `${s.label} (${s.date.slice(0, 4)})`, s })),
-    onPick: (it) => { st.search = it.id; restyle(); announce(`${it.s.label}: ${it.s.countries_24h} countries.`); },
-    onNoMatch: () => { st.search = null; restyle(); announce(`No shock by that name among the ${data.shocks.length}.`); },
-  });
   root.querySelectorAll(".seg button").forEach((b) => b.addEventListener("click", () => {
     if (st.measure === b.dataset.m) return;
     st.measure = b.dataset.m;
@@ -296,10 +298,8 @@ export function mountShocks(root, data) {
     setTimeout(drawLabels, ms(600));
   }));
   resetBtn.addEventListener("click", () => {
-    st.filter = null; st.search = null;
-    root.querySelector(".sh-search input").value = "";
     closeCard();
-    restyle();
+    setFilter(null);
   });
 
   // ------------------------------------------------------------------ steps
@@ -315,6 +315,7 @@ export function mountShocks(root, data) {
   }
   scrolly(scrollyEl, (i, dir, { animate }) => {
     st.step = Math.max(0, i);
+    if (!unlocked() && st.filter) { st.filter = null; buildVoronoi(); } // back above step 5: no filter
     if (animate && i === 0) drawIn(); else st.drawn = true; // lines draw only when step 1 is entered by scrolling
     restyle(animate ? ms(300) : 0);
   });
