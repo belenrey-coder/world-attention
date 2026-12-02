@@ -1,7 +1,7 @@
 // Chapter 3 · Appointments (docs/SPEC.md, Chapter 3): a calendar of every day (one square per day, rows Mon–Sun,
 // columns by week), shaded by the number of scheduled events in 15+ countries or by the widest event's reach; four
 // scroll steps change emphasis only; then a filter (football / any sport) and a measure toggle. Plus the
-// guess-first comparison of a league match and the Oscars.
+// guess-first comparison: three groups of scheduled events (football, other sport, everything else) and the Oscars.
 import * as d3 from "d3";
 import { scrolly } from "../lib/scrolly.js";
 import { createTooltip } from "../lib/tooltip.js";
@@ -68,20 +68,32 @@ export function mountAppointments(root, data) {
     phone = W < 560;
     let H;
     if (!phone) {
-      const left = 30, right = 56;
+      const left = 52, right = 56;
       const c = Math.min(16, Math.floor((W - left - right) / nWeeks));
       const g = c >= 9 ? 2 : 1;
-      const top = 16;
-      pos = (d) => ({ x: left + weekOf(d) * c, y: top + d.weekday * c, s: c - g });
-      H = top + 7 * c + 34;
+      // top band: event labels (y 12) with leaders, then the year over each January 1 rule (y top - 5)
+      const top = 46;
+      pos = (d) => ({ x: left + weekOf(d) * c, y: top + d.weekday * c, s: c - g, g });
+      H = top + 7 * c + 22;
       gAxis.selectAll("*").remove();
       WD.forEach((w, i) => { if (i % 2 === 0) gAxis.append("text").attr("x", left - 6).attr("y", top + i * c + c * 0.7).attr("text-anchor", "end").attr("font-size", 10).attr("fill", N.muted).text(w); });
-      // months under the grid
-      d3.utcMonths(new Date(days[0].date), new Date(days[days.length - 1].date)).forEach((m) => {
-        const x = left + d3.utcMonday.count(t0, d3.utcMonday.ceil(m)) * c;
-        gAxis.append("text").attr("x", x).attr("y", top + 7 * c + 13).attr("font-size", 10).attr("fill", N.muted)
-          .text(d3.utcFormat("%b")(m));
-        if (m.getUTCMonth() === 0) gAxis.append("text").attr("x", x).attr("y", top + 7 * c + 26).attr("font-size", 10).attr("font-weight", 700).attr("fill", N.ink).text(m.getUTCFullYear());
+      // months under the grid; the first month and every January carry the year ("Nov 2024", "Jan 2025")
+      const first = d3.utcMonth.floor(new Date(days[0].date));
+      d3.utcMonths(first, new Date(days[days.length - 1].date)).forEach((m, i) => {
+        const withYear = i === 0 || m.getUTCMonth() === 0;
+        const label = d3.utcFormat(withYear ? "%b %Y" : "%b")(m);
+        // the first month starts mid-week: its label ends under the first column (into the left margin)
+        const x = i === 0 ? left + c - g : left + d3.utcMonday.count(t0, d3.utcMonday.ceil(m)) * c;
+        gAxis.append("text").attr("x", x).attr("y", top + 7 * c + 13).attr("font-size", 10).attr("text-anchor", i === 0 ? "end" : "start")
+          .attr("fill", withYear ? N.ink : N.muted).attr("font-weight", withYear ? 700 : 400).text(label);
+      });
+      // a thin rule at each January 1, in the gap before the week that contains it, with the year above it
+      d3.utcYears(d3.utcYear.ceil(new Date(days[0].date)), new Date(days[days.length - 1].date)).forEach((yr) => {
+        const x = left + d3.utcMonday.count(t0, yr) * c - g / 2;
+        // from the year label's height down through the grid (it shows in the gap between columns and above the grid)
+        gAxis.append("line").attr("x1", x).attr("x2", x).attr("y1", top - 15).attr("y2", top + 7 * c - g + 3)
+          .attr("stroke", N.yearRule).attr("stroke-width", 1);
+        gAxis.append("text").attr("x", x + 3).attr("y", top - 5).attr("font-size", 10).attr("font-weight", 700).attr("fill", N.ink).text(yr.getUTCFullYear());
       });
       gAxis.append("g").attr("class", "wdavg");
       svg.node().__rowX = left + nWeeks * c + 6;
@@ -165,10 +177,15 @@ export function mountAppointments(root, data) {
       if (showAvg) gNotes.append("text").attr("x", rx).attr("y", ry(0) - 13).attr("font-size", 9).attr("fill", N.muted).text("per day, avg");
     }
     if (st.step >= 3 || st.unlocked) {
-      days.filter((d) => LABELLED[d.date]).forEach((d) => {
+      // labels in the margin above the calendar; the leader runs down the gap after the day's column (so it covers
+      // no square) to the day, which is outlined (phones: no labels)
+      if (!phone) days.filter((d) => LABELLED[d.date]).forEach((d) => {
         const p = pos(d);
-        gNotes.append("line").attr("x1", p.x + p.s / 2).attr("x2", p.x + p.s / 2).attr("y1", p.y).attr("y2", p.y - 4).attr("stroke", N.ink);
-        gNotes.append("text").attr("class", "halo").attr("x", p.x + p.s / 2).attr("y", p.y - 6).attr("text-anchor", "middle")
+        const lx = p.x + p.s + p.g / 2;
+        gNotes.append("line").attr("x1", lx).attr("x2", lx).attr("y1", 16).attr("y2", p.y + p.s / 2).attr("stroke", N.ink).attr("stroke-width", 0.75);
+        gNotes.append("line").attr("x1", lx).attr("x2", p.x + p.s).attr("y1", p.y + p.s / 2).attr("y2", p.y + p.s / 2).attr("stroke", N.ink).attr("stroke-width", 0.75);
+        gNotes.append("rect").attr("x", p.x + 0.5).attr("y", p.y + 0.5).attr("width", p.s - 1).attr("height", p.s - 1).attr("fill", "none").attr("stroke", N.ink);
+        gNotes.append("text").attr("x", lx).attr("y", 12).attr("text-anchor", "middle")
           .attr("font-size", 10).attr("font-weight", 700).attr("fill", N.ink).text(LABELLED[d.date]);
       });
     }
@@ -262,11 +279,8 @@ export function mountAppointments(root, data) {
     paint(animate ? ms(i === 2 ? 600 : 300) : 0);
   });
 
-  // ------------------------------------------------------------------ after: caveat + data
-  after.innerHTML = `
-    <div class="caveat">
-      <p><b>A caveat.</b> Google's Trending Now is built to catch sudden jumps. A football match is a new search every time two teams meet, the kind of jump the system is designed to see, while an award show or an election builds over days. So this data may make football look even more dominant than it is; the widest-reach view is the fairer measure.</p>
-    </div>`;
+  // ------------------------------------------------------------------ after: Show the data · Methodology
+  after.innerHTML = "";
   after.classList.add("m-wide"); // the Methodology panel opens at the full chart width
   showTheData(after, {
     methodology: "appointments",
@@ -291,16 +305,22 @@ export function mountAppointments(root, data) {
   new ResizeObserver(() => { clearTimeout(rt); rt = setTimeout(render, 150); }).observe(cal);
 }
 
-// ==================================================================== guess first: a league match vs the Oscars
+// ==================================================================== guess first, then three groups on one axis
+// (docs/SPEC.md, Appointments v2): the widest football match anchors the question; the reader guesses the Oscars 2026;
+// the reveal shows the 5 widest of Football, Other sport and Everything else (the Oscars as a 6th bar, after a gap).
 export function mountCompare(root, data) {
   const P = pubu();
   const N = neutral();
   const anchor = data.anchor, q = data.question;
   const all = data.groups;
+  const fmtDate = (s) => d3.utcFormat("%B %-d, %Y")(new Date(s));
+  const name = anchor.event.match(/^(.*) \((.*)\)$/); // "Club World Cup final (Chelsea vs PSG)"
+  const anchorText = name ? `the ${name[1]} (${name[2]}, ${fmtDate(anchor.date)})` : `${anchor.event} (${fmtDate(anchor.date)})`;
   let guess = null;
 
   root.innerHTML = `
-    <p class="ap-q">${anchor.event}, a league match on a Sunday in February, trended in ${anchor.reach} countries. <b>How many searched the ${q.event.replace(/ \d{4}$/, "")}?</b> Drag the bar, or use the arrow keys, to guess.</p>
+    <p class="chart-title">Countries reached by scheduled events</p>
+    <p class="ap-q">The most-searched football match, ${anchorText}, trended in ${anchor.reach} countries. <b>How many searched the ${q.event}?</b></p>
     <div class="cmp-svg"></div>
     <div class="controls"><button type="button" class="cmp-reveal">Reveal</button><button type="button" class="linkish cmp-skip">Skip</button></div>
     <p class="result cmp-text" aria-live="polite"></p>
@@ -308,36 +328,40 @@ export function mountCompare(root, data) {
   const wrap = root.querySelector(".cmp-svg");
   const svg = d3.select(wrap).append("svg").attr("role", "img");
   let W, x, revealed = false;
+  const scale = () => {
+    W = wrap.clientWidth || 640;
+    const L = Math.min(230, W * 0.4);
+    x = d3.scaleLinear([0, 125], [L, W - 46]);
+    return L;
+  };
+  const axis = () => svg.append("g").attr("transform", "translate(0,14)").call(d3.axisTop(x).tickValues([0, 25, 50, 75, 100, 125]).tickSize(0))
+    .call((g) => g.select(".domain").remove()).call((g) => g.selectAll("text").attr("fill", N.faint).attr("font-size", 10));
 
   function drawGuess() {
-    W = wrap.clientWidth || 640;
-    const L = Math.min(190, W * 0.38);
-    x = d3.scaleLinear([0, 125], [L, W - 46]);
+    const L = scale();
     const H = 92;
     svg.attr("viewBox", `0 0 ${W} ${H}`).attr("width", W).attr("height", H)
       .attr("aria-label", `${anchor.event}: ${anchor.reach} countries. Your guess for the ${q.event}: ${guess == null ? "not set" : guess}.`);
     svg.selectAll("*").remove();
-    svg.append("g").attr("transform", "translate(0,14)").call(d3.axisTop(x).tickValues([0, 25, 50, 75, 100, 125]).tickSize(0))
-      .call((g) => g.select(".domain").remove()).call((g) => g.selectAll("text").attr("fill", N.faint).attr("font-size", 10));
-    const row = (y, label, v, color, bold) => {
+    axis();
+    const row = (y, label, v, color) => {
       svg.append("text").attr("x", L - 8).attr("y", y + 11).attr("text-anchor", "end").attr("font-size", 12)
-        .attr("font-weight", bold ? 700 : 400).attr("fill", N.ink).text(label);
+        .attr("font-weight", 700).attr("fill", N.ink).text(label);
       svg.append("rect").attr("x", x(0)).attr("y", y).attr("width", x(125) - x(0)).attr("height", 14).attr("fill", N.gap);
       if (v != null) {
         svg.append("rect").attr("x", x(0)).attr("y", y).attr("width", x(v) - x(0)).attr("height", 14).attr("fill", color);
         svg.append("text").attr("x", x(v) + 6).attr("y", y + 11).attr("font-size", 12).attr("font-weight", 700).attr("fill", N.ink).text(v);
       }
     };
-    row(24, anchor.event, anchor.reach, P[6], true);
-    row(50, q.event, guess, P[3], true);
-    // drag handle
+    row(24, anchor.event, anchor.reach, P[6]);
+    row(50, q.event, guess, P[3]);
     const hx = x(guess == null ? 60 : guess);
     const handle = svg.append("circle").attr("class", "cmp-handle").attr("cx", hx).attr("cy", 57).attr("r", 9)
       .attr("fill", N.ink).attr("stroke", N.paper).attr("stroke-width", 2).style("cursor", "ew-resize")
       .attr("tabindex", 0).attr("role", "slider").attr("aria-label", `Your guess for the ${q.event}, in countries`)
       .attr("aria-valuemin", 0).attr("aria-valuemax", 125).attr("aria-valuenow", guess ?? 60);
     svg.append("text").attr("x", x(0)).attr("y", 86).attr("font-size", 11).attr("fill", N.muted)
-      .text(guess == null ? "drag the dot to guess →" : `your guess: ${guess}`);
+      .text(guess == null ? "drag the dot, or use the arrow keys, to guess →" : `your guess: ${guess}`);
     const setG = (v) => { guess = Math.max(0, Math.min(125, Math.round(v))); drawGuess(); svg.select(".cmp-handle").node().focus(); };
     svg.call(d3.drag().on("start drag", (ev) => { if (!revealed) { guess = Math.max(0, Math.min(125, Math.round(x.invert(ev.x)))); drawGuess(); } }));
     handle.on("keydown", (ev) => {
@@ -354,36 +378,35 @@ export function mountCompare(root, data) {
     root.querySelector(".cmp-reveal").disabled = true;
     root.querySelector(".cmp-skip").disabled = true;
     drawBars();
-    const outsideSport = all[2].items.filter((e) => e.reach >= 100).map((e) => `the ${e.event.replace(/ \(.*\)/, "").toLowerCase().replace("grammys", "Grammys")} (${e.reach})`);
+    const [fb, os, ee] = all;
+    const lo = Math.min(...fb.items.map((e) => e.reach)), hi = Math.max(...fb.items.map((e) => e.reach));
+    const maxOf = (g) => Math.max(...g.items.filter((e) => !e.extra).map((e) => e.reach));
     root.querySelector(".cmp-text").textContent =
-      `The ${q.event.replace(/ \d{4}$/, "")} reached ${q.reach}.${guess != null ? ` You guessed ${guess}.` : ""} Outside sport, only ${outsideSport.join(" and ")} passed 100. And not every match is huge: a typical one reached ${data.typical_match} countries.`;
+      `The ${q.event} reached ${q.reach} countries.${guess != null ? ` You guessed ${guess}.` : ""} Football leads the appointments: its five widest matches reached ${lo === hi ? hi : `${lo} to ${hi}`} countries, more than any other sport (${maxOf(os)} at most) or anything else (${maxOf(ee)} at most).`;
   }
 
   function drawBars() {
-    W = wrap.clientWidth || 640;
-    const L = Math.min(190, W * 0.38);
-    x = d3.scaleLinear([0, 125], [L, W - 46]);
+    const L = scale();
     const rowH = 18;
     let y = 26;
     const rows = [];
     all.forEach((g) => {
       rows.push({ head: g.label, y });
       y += 20;
-      g.items.forEach((e) => { rows.push({ e, y }); y += rowH; });
-      y += 10;
+      g.items.forEach((e) => { if (e.extra) y += 8; rows.push({ e, y }); y += rowH; }); // the Oscars: after a small gap
+      y += 12;
     });
-    const H = y + 10;
+    const H = y + 4;
     svg.attr("viewBox", `0 0 ${W} ${H}`).attr("width", W).attr("height", H)
-      .attr("aria-label", `A regular Spanish league match reached more countries than the Oscars: ${anchor.event} ${anchor.reach}, ${q.event} ${q.reach}. Typical match: ${data.typical_match}.`);
+      .attr("aria-label", `Countries reached by scheduled events, the five widest of each group. ${all.map((g) => `${g.label}: ${g.items.filter((e) => !e.extra).map((e) => `${e.event} ${e.reach}`).join(", ")}`).join(". ")}. ${q.event}: ${q.reach}${guess != null ? `; your guess ${guess}` : ""}.`);
     svg.selectAll("*").remove();
-    svg.append("g").attr("transform", "translate(0,14)").call(d3.axisTop(x).tickValues([0, 25, 50, 75, 100, 125]).tickSize(0))
-      .call((g) => g.select(".domain").remove()).call((g) => g.selectAll("text").attr("fill", N.faint).attr("font-size", 10));
+    axis();
     rows.forEach((r) => {
       if (r.head) {
-        svg.append("text").attr("x", x(0)).attr("y", r.y + 12).attr("font-size", 11).attr("font-weight", 700).attr("fill", N.ink).text(r.head);
+        svg.append("text").attr("x", L - 8).attr("y", r.y + 12).attr("text-anchor", "end").attr("font-size", 12).attr("font-weight", 700).attr("fill", N.ink).text(r.head);
         return;
       }
-      const hl = r.e.event === anchor.event && r.e.date === anchor.date || r.e.event === q.event;
+      const hl = (r.e.event === anchor.event && r.e.date === anchor.date) || r.e.event === q.event;
       svg.append("text").attr("x", L - 8).attr("y", r.y + 11).attr("text-anchor", "end").attr("font-size", 11)
         .attr("font-weight", hl ? 700 : 400).attr("fill", N.ink).text(r.e.event);
       svg.append("rect").attr("x", x(0)).attr("y", r.y + 2).attr("height", 12).attr("fill", hl ? P[6] : P[3])
@@ -391,10 +414,6 @@ export function mountCompare(root, data) {
       svg.append("text").attr("x", x(r.e.reach) + 5).attr("y", r.y + 12).attr("font-size", 11).attr("font-weight", hl ? 700 : 400)
         .attr("fill", N.ink).text(r.e.reach);
     });
-    // typical match (dashed) and the reader's guess
-    svg.append("line").attr("x1", x(data.typical_match)).attr("x2", x(data.typical_match)).attr("y1", 20).attr("y2", H - 6)
-      .attr("stroke", N.muted).attr("stroke-dasharray", "3 3");
-    svg.append("text").attr("class", "halo").attr("x", x(data.typical_match) + 4).attr("y", H - 8).attr("font-size", 10).attr("fill", N.muted).text(`a typical match: ${data.typical_match}`);
     if (guess != null) {
       const qr = rows.find((r) => r.e && r.e.event === q.event);
       svg.append("line").attr("x1", x(guess)).attr("x2", x(guess)).attr("y1", qr.y - 2).attr("y2", qr.y + 18).attr("stroke", N.ink).attr("stroke-width", 2);
@@ -406,11 +425,11 @@ export function mountCompare(root, data) {
   root.querySelector(".cmp-skip").addEventListener("click", () => reveal(true));
   showTheData(root.querySelector(".cmp-data"), {
     methodology: "compare",
-    caption: "Event reach of the widest league matches, other sport and non-sport scheduled events",
-    filename: "league-match-vs-oscars",
+    caption: "Countries reached by scheduled events: the five widest football matches, other sport and everything else, plus the Oscars 2026",
+    filename: "scheduled-events-compared",
     columns: [{ key: "group", label: "Group" }, { key: "event", label: "Event" }, { key: "date", label: "Date" },
       { key: "reach", label: "Countries", num: true }],
-    rows: all.flatMap((g) => g.items.map((e) => ({ group: g.label, ...e }))),
+    rows: all.flatMap((g) => g.items.map((e) => ({ group: g.label + (e.extra ? " (outside the top 5)" : ""), ...e }))),
   });
   drawGuess();
   let rt;

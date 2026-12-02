@@ -198,6 +198,23 @@ Nine in ten global moments were scheduled (7,236 of 7,999), and 98% of those wer
 
 Open: the comparison chart may be replaced (board 3e option A: the 20 widest scheduled events, 15 of them Real Madrid or Barcelona). Build the guess-first version until Belen decides. The bridge to Shocks is cut.
 
+### Appointments v2 (Belen, Dec. 1)
+
+**Calendar labels.** Event labels (the conclave, the Oscars, the inauguration) sit outside the calendar, in the margin above or below, with thin leader lines to their day. No label covers a square.
+
+**Years.** Month labels show the year at every January and at the first month: "Nov 2024", "Jan 2025", "Jan 2026". A thin vertical rule (#DDE3EA, 1 px) marks each January 1 across the calendar, with the year written above the rule, so the coverage of 2024, 2025 and 2026 is visible.
+
+**Step cards.** The active card is fully legible (ink #121A26 on white, no tint or fading); inactive cards dim to 40% opacity at most. Texts:
+
+1. "On 481 of 486 days, at least one scheduled event trended in 15 or more countries."
+2. "Usually, there are more events on weekends than on weekdays. The average number of events on Saturday was 24, while on Monday it was only 7."
+3. "Out of the total 486 days, 204 days had an appointment that reached 100 countries or more. Most of them were about football matches."
+4. "Other appointments covered the Oscars, the Conclave and Trump's inauguration."
+
+**Caveat removed (Belen, Dec. 1).** The caveat box under the calendar is removed: the claim that Trending Now inflates football cannot be measured with this data. The Appointments Methodology panel keeps one factual line: "Trending Now lists searches that surged compared with their usual interest, not the most searched terms, so these counts measure sudden attention, not search volume." The measure toggle stays, justified by the data: "number of events" counts every simultaneous match separately, while "widest reach" counts only how far the day's biggest event traveled.
+
+**Comparison (replaces the guess-first bars).** Three groups on one axis of countries reached (0–125), widest first in each: Football (the 5 widest matches), Other sport (the 5 widest), Everything else (the 5 widest: ceremonies, elections, launches, religion). Bars in PuBu; group names as labels, no league or nationality in the text. Guess first stays: "The most-searched football match, \[match, date\], trended in \[N\] countries. How many searched the Oscars 2026?" Reveal: the three groups, the Oscars bar marked with the reader's guess. No "typical match" line. Takeaway in the reveal text: football leads the appointments.
+
 ## Chapter 4 · Waves
 
 What makes a wave is that it comes back, and each return can build slowly or break at once: of 851 moments that reached 50+ countries, about 1 in 7 was a shock, and the typical one took 12 hours to reach half its countries.

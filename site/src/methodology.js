@@ -35,13 +35,14 @@ export const METHODS = {
     `${SOURCE}`,
     "An appointment is a global moment (15 or more countries within an hour) that was on the calendar: a match, a ceremony, a launch. Each event counts once, on the day of its scheduled start (or of its first moment). Its reach is the number of countries where any topic about it trended in its window.",
     "Days are UTC days. “Without football” and “without any sport” remove those events and recount. Typical-day figures use full-coverage days only. " + GAPS,
-    "Google Trends catches sudden jumps in searching, so events that spike, like football matches, may look more dominant than they are.",
+    "Trending Now lists searches that surged compared with their usual interest, not the most searched terms, so these counts measure sudden attention, not search volume. Number of events counts every simultaneous match separately; widest reach counts only how far the day’s biggest event traveled.",
     "The sentences count only the 486 days with full coverage. A scheduled event is a global moment (15 or more countries within an hour of the third) that was planned in advance; each event counts once, on the day of its scheduled start. An event's reach counts every country where any topic about it trended in its window. As of 2026-05-17.",
   ],
   compare: [
     `${SOURCE}`,
-    "Reach = countries where any topic about the event trended in its window. League matches are domestic league games identified from their searches, so their counts are lower bounds. Non-sport events come from our catalogue and were checked by hand; events made of a single topic (such as “Samsung” or “BTS”) are left out. As of 2026-05-17.",
-    "The dashed line is a typical match: the median reach of football events.",
+    "Reach = countries where any topic about the event trended in its window (2 hours before to 24 hours after). Football matches are identified from their searches (a “team vs team” topic); a match’s other searches, such as each club’s name, are not added, so its count is a lower bound. Finals in the catalogue (the Club World Cup, Champions League and Europa League finals) group all their topics.",
+    "Groups: Football is every sport event not identified as another sport; Other sport is an event whose name, sport evidence or Wikidata description points to another sport (NBA, NFL, tennis, the Olympics…); Everything else is the catalogue of events outside sport, checked by hand (ceremonies, elections, launches, religion), without events made of a single topic (such as “Samsung” or “BTS”). Each group shows its five widest.",
+    "Football’s widest is a three-way tie at 125 countries: the Club World Cup final, Barcelona vs Inter Milan and the Europa League final; the question uses the Club World Cup final. The Oscars 2026 (81 countries) are outside the top five of Everything else and are shown as a sixth bar, after a gap, for the guess. As of 2026-05-17.",
   ],
   iran: [
     `${SOURCE}`,

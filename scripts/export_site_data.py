@@ -434,7 +434,11 @@ def build_shocks():
 
 
 # ---------------------------------------------------------------- Chapter 3: appointments
+COMPARE_ANCHOR = "cwc-final-2025"  # the Club World Cup final 2025 (Chelsea vs PSG), July 13, 2025
 SHORT_EVENT = {"Winter Olympics 2026 (4-22 Feb, multi-day)": "Winter Olympics (best day)",
+               "Club World Cup final 2025 (Chelsea vs PSG)": "Club World Cup final (Chelsea vs PSG)",
+               "Champions League final 2025 (PSG vs Inter)": "Champions League final (PSG vs Inter)",
+               "Europa League final 2025": "Europa League final",
                "Roland Garros men's final 2025": "Roland Garros men's final", "Wimbledon men's final 2025": "Wimbledon men's final",
                "NBA": "NBA Finals, Game 7", "Conclave 2025 (Pope Leo XIV)": "Conclave (Pope Leo XIV)",
                "Apple event, Feb 2025 (iPhone 16e)": "Apple event (iPhone 16e)", "Trump inauguration 2025": "Trump inauguration",
@@ -502,23 +506,33 @@ def build_appointments():
         "takeaway": f"On {summary['days_with_event']['all']} of {summary['full_days']} days, at least one scheduled event trended in 15 or more countries.",
         "days": out})
 
-    a = load(STORY / "appointments.json")["reach_comparison"]
+    # the comparison (Belen, Dec. 1): three groups on one 0-125 axis, the 5 widest each; the Oscars 2026 shown as a 6th
+    # bar in "Everything else" (outside its top 5) for the guess; the question's anchor is the widest football match,
+    # the Club World Cup final (a three-way tie at 125 with Barcelona vs Inter Milan and the Europa League final)
+    A = load(STORY / "appointments.json")
+    a = A["reach_comparison"]
     item = lambda x: {"event": SHORT_EVENT.get(x["event"], x["event"]), "date": x["date"], "category": x["category"],  # noqa: E731
                       "reach": x["event_reach"]}
-    league = [item(x) for x in a["football"]["widest_league_matches"][:5]]
+    day_of = lambda x: (x.get("start_utc") or x["first_utc"])[:10]  # noqa: E731  (the match day: scheduled start, else first trend)
+    foot = sorted([x for x in A["top20_by_event_reach"] if x["category"] == "football"],
+                  key=lambda x: (-x["event_reach"], x["event_id"] != COMPARE_ANCHOR, day_of(x)))
+    assert foot[5]["event_reach"] < foot[4]["event_reach"], "tie at the 5th football match"
+    football = [{"event": SHORT_EVENT.get(x["event"], x["event"]), "date": day_of(x), "category": "football",
+                 "reach": x["event_reach"]} for x in foot[:5]]
     other = [item(x) for x in a["other_sport_widest"][:5]]
-    # non-sport: catalogue and hand-verified events only (single-topic units such as "Samsung" or "BTS" left out)
-    nonsport = [item(x) for x in a["non_sport_40_plus"] if not x["event_id"].startswith("m")][:15]
+    # everything else: catalogue and hand-verified events only (single-topic units such as "Samsung" or "BTS" left out)
+    nonsport = [item(x) for x in a["non_sport_40_plus"] if not x["event_id"].startswith("m")]
+    oscars = next(x for x in nonsport if x["event"] == "Oscars 2026")
     write("appointments_compare.json", {
-        "note": "Event reach (countries where any topic about the event trended in its window). League matches: "
-                "domestic league games identified from their searches (a lower bound). Non-sport: catalogue and "
-                "hand-verified events only; single-topic units left out. typical_match = median event reach of "
-                "football events.",
-        "anchor": league[0], "question": next(x for x in nonsport if x["event"] == "Oscars 2026"),
-        "typical_match": a["football"]["median_event_reach"],
-        "groups": [{"label": "Spanish league matches (the five widest)", "items": league},
-                   {"label": "Other sport (the five widest)", "items": other},
-                   {"label": "Not sport: ceremonies, elections, launches, religion", "items": nonsport}]})
+        "note": "Event reach (countries where any topic about the event trended in its window), the 5 widest events of "
+                "each group. Football matches are identified from their searches (a lower bound). Everything else: "
+                "catalogue and hand-verified events only; single-topic units left out. The Oscars 2026 are outside "
+                "the top 5 of their group and shown as an extra bar (extra = true) for the guess. Football's widest "
+                "is a three-way tie at 125 countries; the anchor is one of them.",
+        "anchor": football[0], "question": oscars,
+        "groups": [{"label": "Football", "items": football},
+                   {"label": "Other sport", "items": other},
+                   {"label": "Everything else", "items": nonsport[:5] + [{**oscars, "extra": True}]}]})
 
 
 # ---------------------------------------------------------------- Chapter 4: waves

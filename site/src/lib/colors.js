@@ -20,7 +20,7 @@ export function neutral() {
     ink: v("--ink"), muted: v("--muted"), faint: v("--faint"), rule: v("--rule"), land: v("--land"),
     gap: v("--gap"), context: v("--context"), otherData: v("--other-data"), hatch: v("--hatch"), paper: v("--paper"),
     ghost: v("--ghost"), off: v("--off"), own: v("--own"), nodata: v("--nodata"),
-    barAppt: v("--bar-appt"), barOther: v("--bar-other"),
+    barAppt: v("--bar-appt"), barOther: v("--bar-other"), yearRule: v("--year-rule"),
   };
 }
 
