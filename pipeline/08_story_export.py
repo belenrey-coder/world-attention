@@ -2513,6 +2513,80 @@ num("Time machine", "Top-5 shared entries with 15+ countries: median share of co
 num("Time machine", "Top-5 shared entries with 15+ countries, by kind",
     ", ".join(f"{k} {int(_shk.get(k, 0)):,}" for k in HOURS_KINDS), "../hours/YYYY-MM.json", "shared[][2]")
 
+# ------------------------------------------------------------------ 7c hours_kinds/ (Your turn v2, Belen, Dec. 2)
+# data/export/hours_kinds/YYYY-MM.json: for every UTC hour and country, the kind of the country's own highest-volume
+# shared topic in that hour (Belen, Dec. 2: the card's volume signal; ties to the wider reach). Shared = active in 2+
+# countries that hour; kind by the same rule as the hours/ top-5 (shock, appointment, wave, ritual, other). A shared
+# topic counts for a country only from the hour its trend started there up to KIND_WINDOW_H hours later; after that
+# (or with no shared topic) the country shows its own search. One character per country: s a w r o, n = own search,
+# - = no data (no active trend, or a collection-gap day).
+import os  # noqa: E402
+KIND_WINDOW_H = int(os.environ.get("KIND_WINDOW_H", "6"))   # < 0: no window (comparison runs only)
+print(f"hours kinds (window {KIND_WINDOW_H} h) ...", flush=True)
+_ek = eh.sort_values("vol", ascending=False).drop_duplicates(["hour", "cc", "tid"])
+_ekg = _ek.groupby(["hour", "tid"]).agg(n=("cc", "size"), kmin=("k", "min")).reset_index()
+_ekg = _ekg[_ekg.n >= 2]
+_ekg["kind"] = np.select([_ekg.kmin.eq(0), _ekg.kmin.eq(1), _ekg.tid.isin(_wave_tid), _ekg.kmin.eq(2)],
+                         list("sawr"), default="o")
+_own_hc = set(zip(_ek.hour, _ek.cc))
+# rows of a shared topic inside the country's window: the active trend started at most KIND_WINDOW_H hours earlier
+_ew = eh.merge(_ekg[["hour", "tid", "n", "kind"]], on=["hour", "tid"])
+if KIND_WINDOW_H >= 0:
+    _ew = _ew[_ew.hour - (_ew.start // 3_600_000_000_000) <= KIND_WINDOW_H]
+_eks = _ew.sort_values(["hour", "cc", "vol", "n"], ascending=[True, True, False, False]).drop_duplicates(["hour", "cc"])
+_eks["month"] = pd.to_datetime(_eks.hour * 3_600_000_000_000, utc=True).dt.strftime("%Y-%m")
+KINDS_DIR = EXPORT / "hours_kinds"
+if KINDS_DIR.exists():
+    shutil.rmtree(KINDS_DIR)
+KINDS_DIR.mkdir(parents=True)
+_eks_by = {mo: g for mo, g in _eks.groupby("month")}
+_own_by_h = {}
+for h_, c_ in _own_hc:
+    _own_by_h.setdefault(h_, set()).add(c_)
+kinds_files = []
+for rel_, _ in hours_files:
+    month = rel_.split("/")[1][:7]
+    start = pd.Timestamp(month + "-01", tz="UTC")
+    hrs = pd.date_range(start, start + pd.offsets.MonthBegin(1), freq="h", inclusive="left")
+    hi_ = [int(h.value // 3_600_000_000_000) for h in hrs]
+    g = _eks_by.get(month, _eks.iloc[0:0])
+    tids = list(dict.fromkeys(g.tid))
+    pos = {x: i for i, x in enumerate(tids)}
+    by_h = {h_: d_ for h_, d_ in g.groupby("hour")}
+    codes, ktop, kn = [], [], []
+    for h_ in hi_:
+        row_c = ["-"] * len(countries)
+        row_t = [-1] * len(countries)
+        if h_ not in _gap_hours:
+            for c_ in _own_by_h.get(h_, ()):
+                row_c[c_] = "n"
+        ns_ = {}
+        d_ = by_h.get(h_)
+        if d_ is not None and h_ not in _gap_hours:
+            for c_, a_, k_, n_ in zip(d_.cc, d_.tid, d_.kind, d_.n):
+                row_c[c_], row_t[c_] = k_, pos[a_]
+                ns_[pos[a_]] = int(n_)
+        codes.append("".join(row_c))
+        ktop.append(row_t)
+        kn.append(sorted([a_, n_] for a_, n_ in ns_.items()))
+    obj = {"month": month, "countries": countries, "hours": [h.strftime("%Y-%m-%dT%H") for h in hrs],
+           "note": "codes[i][j] = kind of country j's highest-volume shared topic in hour i (shared = active in 2+ "
+                   "countries that hour; ties to the wider reach; counted only from the hour its trend started there up "
+                   f"to {KIND_WINDOW_H} hours later): s shock, a appointment, w wave (a verified wave "
+                   "story topic), r ritual, o other shared topic, n own search (active, shared with no one), - no data "
+                   "(no active trend, or a collection-gap day). ktop[i][j] = index into topics of that shared topic "
+                   "(-1 = none). kn[i] = [topic index, countries with it active in hour i].",
+           "topics": [[x, meta.topic_name.get(x)] for x in (_tid_uni_h[y] for y in tids)],
+           "codes": codes, "ktop": ktop, "kn": kn}
+    b_ = dumps(obj).encode()
+    (KINDS_DIR / f"{month}.json").write_bytes(b_)
+    kinds_files.append((f"hours_kinds/{month}.json", len(b_)))
+print(f"  hours_kinds: {len(kinds_files)} files, largest {max(b for _, b in kinds_files) / 1e6:.2f} MB, total "
+      f"{sum(b for _, b in kinds_files) / 1e6:.1f} MB", flush=True)
+_kc = pd.Series(list("".join(c for _, d_ in _eks_by.items() for c in d_.kind))).value_counts()
+num("Time machine", "hours_kinds/: country-hours by kind of the country's own highest-volume shared topic, 6-hour window (s / a / w / r / o)",
+    " / ".join(f"{int(_kc.get(k_, 0)):,}" for k_ in "sawro"), "../hours_kinds/YYYY-MM.json", "codes")
+
 # ------------------------------------------------------------------ 8 wrapped
 # Country Wrapped, "your turn" round (Step 9 round 39): every card is rebuilt here on the current pipeline, aligned
 # with the article. Step 5's cards give only the biggest day; everything else is computed from this step's data.
@@ -2835,6 +2909,117 @@ def _ap_item(eid):
     return {"event_id": eid, "event": u.event, "category": u.category, "first_utc": u.first_utc,
             "event_reach": int(u.event_reach)}
 
+# Your turn v2 (Belen, Dec. 2): each country's own four moments. Shock and appointment: the event with the highest
+# search-volume bucket the country reached (its largest trend of the event's topics in the event's window); ties to
+# the wider event reach, then the earlier date. Shocks are grouped by event (main topic + accepted topics, merged
+# outages stay merged, start - 2 h to + 24 h) and only hand-verified shocks or Claude confidence > 0.8 are eligible.
+# Wave: the verified story joined in the most months at 15+ (ties to more months overall); its month = the widest
+# of the months the country joined. Ritual: the usual weather hour and phrasing; its day = the day the country's
+# weather search at that local hour started in the same UTC hour as the most countries' weather searches.
+# peak_utc = the start of the country's highest-volume trend of the event (ties to the earliest); start_utc = its
+# first trend.
+from kinds import load_shock_labels, moment_key  # noqa: E402
+_slab = load_shock_labels(ROOT / "cache" / "claude" / "shocks" / "labels.jsonl")
+
+
+def _conf_ok(x_):
+    lb_ = _slab.get(moment_key(x_["topic_id"], pd.Timestamp(x_["date_utc"].replace("Z", ""), tz="UTC")))
+    return bool(lb_) and lb_[0] == "unscheduled" and lb_[1] > 0.8
+
+
+_sev = [x for x in shocks if x["moment_id"] not in EV.EVENT_MERGES and (x["verified"] or _conf_ok(x))]
+_sev_tids = {x["topic_id"] for x in _sev} | {g_ for x in _sev for g_ in (EVENT_GROUPS or {}).get(x["moment_id"], set())}
+_tby = {k_: g_ for k_, g_ in t[t.topic_id.isin(_sev_tids)][["topic_id", "country_code", "start_time_utc", "vol"]]
+        .groupby("topic_id")}
+
+
+def _per_cc(rows_):
+    rows_ = rows_.sort_values(["vol", "start_time_utc"], ascending=[False, True])
+    pk_ = rows_.drop_duplicates("country_code").set_index("country_code")
+    st_ = rows_.groupby("country_code").start_time_utc.min()
+    return pk_.vol, pk_.start_time_utc, st_
+
+
+_shock_events = []
+for x in _sev:
+    t0_ = pd.Timestamp(x["date_utc"].replace("Z", ""), tz="UTC")
+    lo_, hi_ = EV.window(t0_)
+    parts_ = [_tby[g_] for g_ in {x["topic_id"]} | (EVENT_GROUPS or {}).get(x["moment_id"], set()) if g_ in _tby]
+    if not parts_:
+        continue
+    w_ = pd.concat(parts_)
+    w_ = w_[(w_.start_time_utc >= lo_) & (w_.start_time_utc < hi_)]
+    if w_.empty:
+        continue
+    v_, pk_, st_ = _per_cc(w_)
+    _shock_events.append({"moment_id": x["moment_id"], "name": EV.EVENT_NAMES.get(x["moment_id"], x["name"]),
+                          "date": x["date_utc"][:10], "reach": int(w_.country_code.nunique()),
+                          "verified": x["verified"], "vol": v_, "peak": pk_, "start": st_})
+_appt_events = []
+_rbt_v = {k_: g_ for k_, g_ in t[t.topic_id.isin({x for u in units.itertuples() for x in u.topics})]
+          [["topic_id", "country_code", "start_time_utc", "vol"]].groupby("topic_id")}
+for u in units.itertuples():
+    if u.event_id not in _ap_cc:
+        continue
+    lo_, hi_ = (pd.Timestamp(v_) for v_ in u.window_utc)
+    parts_ = [_rbt_v[x] for x in u.topics if x in _rbt_v]
+    if not parts_:
+        continue
+    w_ = pd.concat(parts_)
+    w_ = w_[(w_.start_time_utc >= lo_) & (w_.start_time_utc < hi_)]
+    if w_.empty:
+        continue
+    v_, pk_, st_ = _per_cc(w_)
+    _appt_events.append({"event_id": u.event_id, "name": u.event, "category": u.category, "date": u.first_utc[:10],
+                         "reach": int(u.event_reach), "vol": v_, "peak": pk_, "start": st_})
+
+
+def _best(evs_, c_):
+    cand_ = [e_ for e_ in evs_ if c_ in e_["vol"].index]
+    if not cand_:
+        return None
+    e_ = min(cand_, key=lambda e_: (-float(e_["vol"][c_]), -e_["reach"], e_["date"]))
+    out_ = {k_: e_[k_] for k_ in e_ if k_ not in ("vol", "peak", "start")}
+    return out_ | {"volume": int(e_["vol"][c_]), "peak_utc": iso(e_["peak"][c_]), "start_utc": iso(e_["start"][c_])}
+
+
+_wx_rows = tv[tv.topic_id.isin(weather_ids)][["country_code", "start_time_utc", "local_time", "query_raw"]]
+_wx_rows = _wx_rows[~_wx_rows.query_raw.str.lower().str.contains(TOMORROW_RE, regex=True, na=False)]
+_wx_rows = _wx_rows.assign(h=_wx_rows.start_time_utc.dt.floor("h"), lh=_wx_rows.local_time.dt.hour)
+_wx_n = _wx_rows.groupby("h").country_code.nunique()
+
+
+def _my_moments(c_):
+    out_ = {"shock": _best(_shock_events, c_), "appointment": _best(_appt_events, c_)}
+    wj_ = [(st_, m15, per_[c_]) for st_, m15, per_ in _wave_cc if c_ in per_]
+    if wj_:
+        st_, m15, mj_ = max(wj_, key=lambda z_: (len(z_[2]), len(z_[1])))
+        cpm_ = dict(zip(months, st_["countries_per_month"]))
+        mo_ = max(mj_, key=lambda x_: (cpm_[x_], x_))
+        r_ = wv[wv.topic_id.isin(st_["topic_ids"]) & (wv.country_code == c_) & (wv.month == mo_)] \
+            .sort_values(["vol", "start_time_utc"], ascending=[False, True])
+        out_["wave"] = {"story": st_["story"], "group": st_["group"], "month": mo_, "countries": int(cpm_[mo_]),
+                        "months_joined": len(mj_), "months_15plus": len(m15),
+                        "peak_utc": iso(r_.start_time_utc.iloc[0]) if len(r_) else None,
+                        "start_utc": iso(r_.start_time_utc.min()) if len(r_) else None}
+    else:
+        out_["wave"] = None
+    hr_ = _wx_pk.get(c_, {}).get("today_peak_hour")
+    r_ = _wx_rows[(_wx_rows.country_code == c_) & (_wx_rows.lh == hr_)] if hr_ is not None else _wx_rows.iloc[0:0]
+    if len(r_):
+        r_ = r_.assign(n=r_.h.map(_wx_n)).sort_values(["n", "start_time_utc"], ascending=[False, True])
+        b_ = r_.iloc[0]
+        out_["ritual"] = {"weather_hour": int(hr_), "day": b_.start_time_utc.strftime("%Y-%m-%d"),
+                          "countries_same_hour": int(b_.n), "phrasing": str(b_.query_raw),
+                          "peak_utc": iso(b_.start_time_utc), "start_utc": iso(b_.start_time_utc)}
+    else:
+        out_["ritual"] = None
+    return out_
+
+
+print(f"  your moments: {len(_shock_events)} eligible shock events (verified or confidence > 0.8), "
+      f"{len(_appt_events)} appointment events", flush=True)
+
 
 index = []
 WRAPPED_CARDS = {}
@@ -2901,7 +3086,8 @@ for c in W_CC:
             "biggest_day": bd and {"date": bd["date"], "trends": bd["trends"],
                                    "top_topic": (bd["top_topics"] or [{}])[0].get("name")},
             "kind_shares": {k: round(float(share.loc[c, k]), 4) if c in share.index else 0.0 for k in KINDS},
-            "small_moment_share": round(float(small_sh.get(c, 0.0)), 4)}
+            "small_moment_share": round(float(small_sh.get(c, 0.0)), 4),
+            "my_moments": _my_moments(c)}
     WRAPPED_CARDS[c] = card
     write(f"wrapped/{c}.json", card)
     index.append({"country_code": c, "country_name": card["country_name"], "low_data": card["low_data"],

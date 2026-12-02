@@ -804,13 +804,23 @@ def build_frames():
     import gzip
     for p_ in sorted(glob.glob(str(EXPORT / "hours" / "*.json"))):
         h = load(p_)
+        # Your turn v2 (Dec. 2): each country's kind for every hour (hours_kinds/, step 8); its topics are appended
+        # after the hour's own topics, so ktop indexes the same list
+        k = load(EXPORT / "hours_kinds" / Path(p_).name)
+        assert k["countries"] == h["countries"] and k["hours"] == h["hours"]
+        off = len(h["topics"])
         obj = {"source": SOURCE, "month": h["month"], "countries": h["countries"], "hours": h["hours"],
-               "gap_hours": h["gap_hours"], "kinds": h["kinds"],
-               "note": "top[i][j] = index into topics of country j's top active trend in hour i (-1 = none). shared[i] "
-                       "= the hour's top 5 shared topics: [topic index, countries, kind index, member country indices, "
-                       "countries that started it in the last 3 hours]. topics = [name, category]. Hidden topics never "
-                       "appear. gap_hours = hours of collection-gap days.",
-               "topics": [[t[1] or t[0], t[2]] for t in h["topics"]], "top": h["top"], "shared": h["shared"]}
+               "gap_hours": h["gap_hours"],
+               "note": "top[i][j] = index into topics of country j's top active trend in hour i (-1 = none). codes[i][j] "
+                       "= kind of the widest shared topic active in country j in hour i (shared = active in 2+ countries): "
+                       "s shock, a appointment, w wave, r ritual, o other shared topic, n own search, - no data. "
+                       "ktop[i][j] = index into topics of that shared topic (-1 = none); kn[i] = [topic index, countries "
+                       "with it active]. topics = [name, category]. Hidden topics never appear. gap_hours = hours of "
+                       "collection-gap days.",
+               "topics": [[t[1] or t[0], t[2]] for t in h["topics"]] + [[t[1] or t[0], None] for t in k["topics"]],
+               "top": h["top"], "codes": k["codes"],
+               "ktop": [[x + off if x >= 0 else -1 for x in row] for row in k["ktop"]],
+               "kn": [[[a + off, n] for a, n in row] for row in k["kn"]]}
         write(f"frames/{h['month']}.json", obj)
         b = (OUT / "frames" / f"{h['month']}.json").read_bytes()
         print(f"    gzip {len(gzip.compress(b)) / 1024:.0f} kB")
@@ -824,6 +834,29 @@ def build_days():
         "days": [{"date": x["day"], "gap": x["gap"],
                   "top": [{"name": t["event"] or t["name"], "kind": t["kind"], "countries": t["countries"],
                            "start_utc": t["start_utc"]} for t in x["top5"]]} for x in d["days"]]})
+
+
+def my_moments(c, chart_set, shock_name):
+    """Your turn v2 (Dec. 2): the country's own Shock, Appointment, Wave and Ritual (story/wrapped my_moments);
+    utc = the hour the map jumps to (the country's peak trend of the event)."""
+    m = c.get("my_moments") or {}
+    out = {}
+    s, a, w, r = m.get("shock"), m.get("appointment"), m.get("wave"), m.get("ritual")
+    if s:
+        lab = shock_name(chart_set[s["moment_id"]]) if s["moment_id"] in chart_set else s["name"]
+        out["shock"] = {"name": lab, "date": s["date"], "countries": s["reach"], "utc": s["peak_utc"],
+                        "start_utc": s["start_utc"]}
+    if a:
+        out["appointment"] = {"name": a["name"], "date": a["date"], "countries": a["reach"], "utc": a["peak_utc"],
+                              "start_utc": a["start_utc"]}
+    if w:
+        out["wave"] = {"name": w["story"], "month": w["month"], "countries": w["countries"],
+                       "months_joined": w["months_joined"], "months_15plus": w["months_15plus"], "utc": w["peak_utc"],
+                       "start_utc": w["start_utc"]}
+    if r:
+        out["ritual"] = {"hour": r["weather_hour"], "day": r["day"], "countries_same_hour": r["countries_same_hour"],
+                         "utc": r["peak_utc"], "start_utc": r["start_utc"]}
+    return out
 
 
 def build_wrapped():
@@ -868,6 +901,7 @@ def build_wrapped():
             "surprising_twin": c.get("surprising_twin") and {"iso2": c["surprising_twin"]["country_code"], "name": c["surprising_twin"]["country_name"]},
             "biggest_day": c["biggest_day"],
             "most_local": {"name": best_local["country_name"], "share": best_local["local_share"]},
+            "moments": my_moments(c, chart_set, shock_name),
         }
         write(f"wrapped/{cc}.json", {"note": "Country Wrapped: what this country kept to itself and what it shared. "
                                              "Ranks exclude low_data countries unless stated.", **out})

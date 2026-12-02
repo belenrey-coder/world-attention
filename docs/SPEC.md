@@ -372,6 +372,16 @@ The reader explores alone: every hour of the 18 months on a map where countries 
 
 Pipeline fix still open: grouped local topics use the shared word as a label ("juarez: becas benito"); use the main member's full name.
 
+### Your turn v2: your country's four moments (Belen, Dec. 2, trial)
+
+**1. Country card (top).** Pick your country (default: the browser's language country, else Mexico). The card shows: how much of what trended there stayed local (its share, e.g. "32% of what trended in Mexico trended nowhere else"); its biggest moment of each kind it joined, one row each, with name, date and countries reached: Shock, Appointment, Wave (the wave story it joined in the most months), Ritual (its usual weather hour and how it writes the search); its search twin (most similar country). Removed from the card: first to search, scheduled share, holidays count, the compare lines for Japan, the US and Brazil.
+
+**2. The four moments are clickable.** Clicking a moment jumps the map to that day and the hour it peaked in that country, with the country outlined (white 1.25 px, as in the Opening). This replaces the jump buttons.
+
+**3. Map, colored by kind.** Each country takes the color of the kind of shared moment it is in at that hour, not of the topic: Shock #084081, Appointment #43A2CA, Wave #2E9A8C, Ritual #5BAA6E (GnBu steps, labeled in the legend), its own search #E6E8EC, no data #F1F2F5. A country in several shared moments takes the widest one. No strong/pale distinction. Hover: country · local time · the topic it searched · kind · how many countries shared it. Hour slider and ▶ Play stay (1 s per hour); changing the day happens through the card's moments or a simple date picker. Removed: the day strip and the five-topic legend.
+
+**4. Show the data · Methodology** under the map, as everywhere.
+
 ## How we made this (v2: toggle at the end of the article)
 
 **Presentation.** After Your turn, a single button: "How we made this ▸". Collapsed by default; clicking it opens the full text in the 720 px column with numbered sections and a reference list. Every chart's Methodology panel ends with a link that opens this section and scrolls to the relevant part (#how-data, #how-topics, #how-kinds, #how-map, #how-color, #how-charts, #how-interaction). Written as a methods report: no individuals are named; software is named as tools. Items marked \[verify\] are filled from the pipeline code, DECISIONS.md and METHODOLOGY.md before publishing.
