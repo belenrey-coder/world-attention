@@ -46,12 +46,12 @@ export const METHODS = {
   ],
   ridge: [
     `${SOURCE}`,
-    "A wave is a story that keeps coming back. These 18 were checked by hand as recurring, taken from the top of a list ranked by months with 15 or more countries (Venezuela and Nicolás Maduro are merged). Each row counts, per month, the countries where any of the story’s topics trended at least once.",
+    "A wave is a story that keeps coming back. These 18 are a selection, not every wave: of the 360 topics that met the wave rule (353 under the final rule), only about 57% of a hand-checked sample were real recurring stories, so the chart shows stories from the top of the list ranked by months with 15 or more countries, each checked by hand. The selection favors long-running stories; the three groups are an editorial grouping. Venezuela and Nicolás Maduro are merged. Each row counts, per month, the countries where any of the story’s topics trended at least once.",
     "Partial months are hatched and labeled with their days collected (Nov. 2024 4/30, Sep. 2025 21/30, Dec. 2025 28/31, Jan. 2026 5/31, May 2026 17/31); values there are lower bounds. What brought a story back comes from hand-written notes, else the month’s biggest moment. Labels appear only where the cause of a peak is documented in the searches or in news reports. As of 2026-05-17.",
   ],
   weathermap: [
     `${SOURCE}`,
-    `Weather counts only “today” searches (“clima”, “tempo”, “天気”…); “weather tomorrow” is left out. Each country’s hour is the local hour with the most weather trends over the archive (20 or more trends). ${FEEDS}`,
+    `Weather is the only daily ritual the data shows clearly; a search for weekly patterns found only local ones (lottery draws, Friday messages), none in more than 5 countries. Weather counts only “today” searches (“clima”, “tempo”, “天気”…); “weather tomorrow” is left out. Each country’s hour is the local hour with the most weather trends over the archive (20 or more trends). ${FEEDS}`,
     "The map shows world time (UTC) with solar-time meridians; a country lights up when it is 6 a.m. there on its typical clock. 120 countries have 20 or more weather trends. As of 2026-05-17.",
     MAPS,
   ],
@@ -62,7 +62,7 @@ export const METHODS = {
   ],
   holidays: [
     `${SOURCE}`,
-    "Holidays that appear twice in the archive (Halloween, Diwali and Eid al-Adha appear once and are left out). Each holiday is a hand-checked group of topics (about 90% precise). Countries are counted per UTC day, from 10 days before each holiday date to 5 days after.",
+    "These are 10 widely observed holidays whose topic groups were checked by hand (54 of 60 sampled topics correct). Halloween, Diwali and Eid al-Adha appear only once in the archive and are left out. Countries are counted per UTC day, from 10 days before each holiday date to 5 days after.",
     "One circle per calendar year: 2024 (collected from Nov. 27 only), 2025 (the full year) and 2026 (until May 17); each spike is drawn in the year of its day. A holiday is “fixed” when it falls on the same calendar date every year (New Year, Christmas, Valentine’s Day, International Women’s Day) and “moving” when a weekday rule or a lunar calendar sets it (Black Friday, Mother’s Day, Easter, Ramadan, Eid al-Fitr, Lunar New Year). Clicking a holiday shows the countries where it trended in any of its windows during the period. A national trend can come from a minority community, travelers or the news. As of 2026-05-17.",
     MAPS,
   ],
