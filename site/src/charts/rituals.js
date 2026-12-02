@@ -333,6 +333,16 @@ export async function mountHolidays(root, data) {
 
   root.innerHTML = `<div class="hc-svg"></div>`;
   const wrap = root.querySelector(".hc-svg");
+  // legend at the top of the sticky graphic, so it stays on screen through the steps; "Earlier years" keeps its
+  // space from step 1 and appears from step 2 on
+  const legend = document.createElement("div");
+  legend.className = "legend hc-legend";
+  legend.setAttribute("aria-hidden", "true");
+  legend.innerHTML = `<span><i class="swatch" style="background:${G.green}"></i>Fixed date: the same day every year (New Year, Christmas, Valentine’s Day, Women’s Day)</span>` +
+    `<span><i class="swatch" style="background:${G.blue}"></i>Moving date: set by a weekday rule or the lunar calendar (Black Friday, Mother’s Day, Easter, Ramadan, Eid, Lunar New Year)</span>` +
+    `<span class="hc-leg-earlier" style="visibility:hidden"><i class="swatch" style="background:${N.ghost}"></i>Earlier years</span>`;
+  root.prepend(legend);
+  const legEarlier = legend.querySelector(".hc-leg-earlier");
   const svg = d3.select(wrap).append("svg").attr("role", "img")
     .attr("aria-label", `${data.takeaway} Holidays around the year, one circle per year (2024 from November 27, 2025, 2026 until May 17): fixed dates (green) land on the same day; moving dates (blue) shift. Arrow keys move holiday by holiday; Enter shows where it was searched during the period.`);
   const gGuide = svg.append("g"), gSp = svg.append("g"), gCon = svg.append("g"), gLab = svg.append("g");
@@ -344,7 +354,10 @@ export async function mountHolidays(root, data) {
   function layout() {
     W = wrap.clientWidth || 720;
     const phone = W < 560;
-    H = phone ? 420 : Math.min(640, Math.max(500, window.innerHeight * 0.74));
+    // the circle fills the sticky graphic below the legend
+    const gEl = root.closest(".graphic");
+    const room = (gEl ? gEl.clientHeight : window.innerHeight * 0.84) - legend.offsetHeight - 14;
+    H = phone ? 420 : Math.min(640, Math.max(440, room));
     const S = Math.min(W, H, phone ? 340 : 600);
     cx = W / 2; cy = H / 2;
     r0 = S * 0.2; L = S * 0.27;
@@ -464,6 +477,7 @@ export async function mountHolidays(root, data) {
   const BEFORE = { shown: 0, cur: 0, m: 0, conn: 0 };
   function go(i, animate) {
     st.step = i;
+    legEarlier.style.visibility = i >= 1 ? "visible" : "hidden";
     const target = i < 0 ? BEFORE : STATES[i];
     st.cur = target.cur; // the year in color changes at once; growth and the unrolling are tweened
     if (!animate || reducedMotion()) tweenTo(target, 0);
