@@ -56,9 +56,15 @@ export function mountClocks(root, data) {
     W = wrap.clientWidth || 720;
     phone = W < 560;
     // phones: the chart fits above the active step card (which starts at mid-screen)
-    rowH = phone ? Math.max(2.4, Math.min(4, (window.innerHeight * 0.5 - 150) / rows.length))
-      : Math.max(3.4, Math.min(5, (window.innerHeight * 0.66) / rows.length));
     M = { t: 28, b: 26, l: phone ? 8 : 104, r: 10 };
+    // desktop: the whole chart (title, controls, legend and the dot plot) fits in its sticky box, so nothing spills
+    // above it onto the text (the box is the graphic, 84% of the screen); the rows take the height that is left
+    const box = root.closest(".graphic");
+    const svgH = svg.node().getBoundingClientRect().height || 0;
+    const others = root.getBoundingClientRect().height - svgH; // everything in the chart except the dot plot
+    const room = box ? box.clientHeight - others - M.t - M.b - 8 : window.innerHeight * 0.66;
+    rowH = phone ? Math.max(2.4, Math.min(4, (window.innerHeight * 0.5 - 150) / rows.length))
+      : Math.max(2.6, Math.min(5, Math.min(window.innerHeight * 0.66, room) / rows.length));
     H = M.t + rows.length * rowH + M.b;
     svg.attr("viewBox", `0 0 ${W} ${H}`).attr("width", W).attr("height", H);
   }
