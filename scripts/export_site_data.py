@@ -837,25 +837,33 @@ def build_days():
 
 
 def my_moments(c, chart_set, shock_name):
-    """Your turn v2 (Dec. 2): the country's own Shock, Appointment, Wave and Ritual (story/wrapped my_moments);
-    utc = the hour the map jumps to (the country's peak trend of the event)."""
+    """Your turn v2 (Dec. 2): the country's own Shock, Appointment, Wave and Ritual (story/wrapped my_moments) and its
+    top 10 of each kind by the same rule; utc = the hour the map jumps to (the country's peak trend of the event)."""
     m = c.get("my_moments") or {}
-    out = {}
-    s, a, w, r = m.get("shock"), m.get("appointment"), m.get("wave"), m.get("ritual")
-    if s:
+
+    def shock(s):
         lab = shock_name(chart_set[s["moment_id"]]) if s["moment_id"] in chart_set else s["name"]
-        out["shock"] = {"name": lab, "date": s["date"], "countries": s["reach"], "utc": s["peak_utc"],
-                        "start_utc": s["start_utc"]}
-    if a:
-        out["appointment"] = {"name": a["name"], "date": a["date"], "countries": a["reach"], "utc": a["peak_utc"],
-                              "start_utc": a["start_utc"]}
-    if w:
-        out["wave"] = {"name": w["story"], "month": w["month"], "countries": w["countries"],
-                       "months_joined": w["months_joined"], "months_15plus": w["months_15plus"], "utc": w["peak_utc"],
-                       "start_utc": w["start_utc"]}
-    if r:
-        out["ritual"] = {"hour": r["weather_hour"], "day": r["day"], "countries_same_hour": r["countries_same_hour"],
-                         "utc": r["peak_utc"], "start_utc": r["start_utc"]}
+        return {"name": lab, "date": s["date"], "countries": s["reach"], "utc": s["peak_utc"], "start_utc": s["start_utc"]}
+
+    def appt(a):
+        return {"name": a["name"], "date": a["date"], "countries": a["reach"], "utc": a["peak_utc"],
+                "start_utc": a["start_utc"]}
+
+    def wave(w):
+        return {"name": w["story"], "month": w["month"], "countries": w["countries"], "months_joined": w["months_joined"],
+                "months_15plus": w["months_15plus"], "utc": w["peak_utc"], "start_utc": w["start_utc"]}
+
+    def ritual(r):
+        o = {"kind": r["kind"], "name": r["name"], "date": r["date"], "countries": r["reach"], "utc": r["peak_utc"],
+             "start_utc": r["start_utc"]}
+        if r["kind"] == "weather":
+            o |= {"hour": r["weather_hour"], "day": r["day"], "countries_same_hour": r["countries_same_hour"],
+                  "phrasing": r["phrasing"], "phrasing_example": r.get("phrasing_example")}
+        return o
+
+    fns = {"shock": shock, "appointment": appt, "wave": wave, "ritual": ritual}
+    out = {k: fn(m[k]) for k, fn in fns.items() if m.get(k)}
+    out["top10"] = {k: [fn(x) for x in (m.get("top10") or {}).get(k, [])] for k, fn in fns.items()}
     return out
 
 

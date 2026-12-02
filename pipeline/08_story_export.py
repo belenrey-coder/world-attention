@@ -2914,8 +2914,10 @@ def _ap_item(eid):
 # the wider event reach, then the earlier date. Shocks are grouped by event (main topic + accepted topics, merged
 # outages stay merged, start - 2 h to + 24 h) and only hand-verified shocks or Claude confidence > 0.8 are eligible.
 # Wave: the verified story joined in the most months at 15+ (ties to more months overall); its month = the widest
-# of the months the country joined. Ritual: the usual weather hour and phrasing; its day = the day the country's
-# weather search at that local hour started in the same UTC hour as the most countries' weather searches.
+# of the months the country joined. Ritual (Dec. 2, top 10): the country's biggest ritual by the same volume rule,
+# a holiday occurrence or the weather; the weather keeps its usual hour, its day = the day the country's weather
+# search at that local hour started in the same UTC hour as the most countries' weather searches. Each kind also
+# exports the country's top 10 by the same rule (waves: by months joined).
 # peak_utc = the start of the country's highest-volume trend of the event (ties to the earliest); start_utc = its
 # first trend.
 from kinds import load_shock_labels, moment_key  # noqa: E402
@@ -2974,46 +2976,100 @@ for u in units.itertuples():
                          "reach": int(u.event_reach), "vol": v_, "peak": pk_, "start": st_})
 
 
+def _rank(evs_, c_, k_=10):
+    """The country's events ranked by its own search-volume band; ties to the wider reach, then the earlier date."""
+    cand_ = sorted((e_ for e_ in evs_ if c_ in e_["vol"].index),
+                   key=lambda e_: (-float(e_["vol"][c_]), -e_["reach"], e_["date"]))[:k_]
+    return [{k2_: e_[k2_] for k2_ in e_ if k2_ not in ("vol", "peak", "start")}
+            | {"volume": int(e_["vol"][c_]), "peak_utc": iso(e_["peak"][c_]), "start_utc": iso(e_["start"][c_])}
+            for e_ in cand_]
+
+
 def _best(evs_, c_):
-    cand_ = [e_ for e_ in evs_ if c_ in e_["vol"].index]
-    if not cand_:
-        return None
-    e_ = min(cand_, key=lambda e_: (-float(e_["vol"][c_]), -e_["reach"], e_["date"]))
-    out_ = {k_: e_[k_] for k_ in e_ if k_ not in ("vol", "peak", "start")}
-    return out_ | {"volume": int(e_["vol"][c_]), "peak_utc": iso(e_["peak"][c_]), "start_utc": iso(e_["start"][c_])}
+    r_ = _rank(evs_, c_, 1)
+    return r_[0] if r_ else None
 
 
-_wx_rows = tv[tv.topic_id.isin(weather_ids)][["country_code", "start_time_utc", "local_time", "query_raw"]]
+# rituals for the card (Dec. 2): every occurrence of a clean holiday group (its chart window, date - 10 to + 5 days)
+# is one event, reach = countries in that window; the weather is one more, ranked by the country's highest-volume
+# "today" weather trend
+_rit_events = []
+for hname, ids in hol_clean.items():
+    rows_h = _hol_rows(ids)[["country_code", "start_time_utc", "vol", "day"]]
+    for o_ in holidays[hname]["occurrences"]:
+        if not o_["days_in_archive"]:
+            continue
+        d0_ = pd.Timestamp(o_["date"])
+        win_ = {(d0_ + pd.Timedelta(days=k_)).strftime("%Y-%m-%d") for k_ in range(-HOL_BEFORE, HOL_AFTER + 1)}
+        w_ = rows_h[rows_h.day.isin(win_)]
+        if w_.empty:
+            continue
+        v_, pk_, st_ = _per_cc(w_)
+        _rit_events.append({"kind": "holiday", "name": f'{o_["series"]} {o_["year"]}', "holiday": hname,
+                            "date": o_["date"], "reach": int(o_["countries_in_window"]),
+                            "vol": v_, "peak": pk_, "start": st_})
+
+_wx_rows = tv[tv.topic_id.isin(weather_ids)][["country_code", "start_time_utc", "local_time", "query_raw", "vol"]]
 _wx_rows = _wx_rows[~_wx_rows.query_raw.str.lower().str.contains(TOMORROW_RE, regex=True, na=False)]
-_wx_rows = _wx_rows.assign(h=_wx_rows.start_time_utc.dt.floor("h"), lh=_wx_rows.local_time.dt.hour)
+_wx_rows = _wx_rows.assign(h=_wx_rows.start_time_utc.dt.floor("h"), lh=_wx_rows.local_time.dt.hour,
+                           q=_wx_rows.query_raw.astype(str).str.strip().str.lower())
 _wx_n = _wx_rows.groupby("h").country_code.nunique()
+_wx_qtot = _wx_rows.groupby("q").size()
+
+
+def _wx_phrasing(c_):
+    """The country's most-searched "today" weather phrasing in its own feed among those searched mostly (half or
+    more of their trends) in that country, so a phrasing searched mostly elsewhere ('weather', 'cuaca') never stands
+    for it. When that phrasing is a longer form of a phrasing the country also searched on its own ('岡山 天気' of
+    '天気'), the card shows the shorter one with the longer one as an example. Returns (phrasing, example)."""
+    g_ = _wx_rows[_wx_rows.country_code == c_].q.value_counts()
+    own_ = g_[(g_ / _wx_qtot[g_.index]) >= 0.5]
+    if own_.empty:
+        return None, None
+    q_ = str(own_.index[0])
+    t_ = q_.split()
+    part_ = [" ".join(t_[:i_]) for i_ in range(1, len(t_))] + [" ".join(t_[i_:]) for i_ in range(1, len(t_))]
+    part_ = [x_ for x_ in part_ if x_ in g_.index]
+    return (max(part_, key=len), q_) if part_ else (q_, None)
+
+
+def _weather_moment(c_):
+    hr_ = _wx_pk.get(c_, {}).get("today_peak_hour")
+    r_ = _wx_rows[(_wx_rows.country_code == c_) & (_wx_rows.lh == hr_)] if hr_ is not None else _wx_rows.iloc[0:0]
+    if not len(r_):
+        return None
+    r_ = r_.assign(n=r_.h.map(_wx_n)).sort_values(["n", "start_time_utc"], ascending=[False, True])
+    b_ = r_.iloc[0]
+    return {"kind": "weather", "name": "Weather", "weather_hour": int(hr_), "date": b_.start_time_utc.strftime("%Y-%m-%d"),
+            "day": b_.start_time_utc.strftime("%Y-%m-%d"), "reach": int(b_.n), "countries_same_hour": int(b_.n),
+            "phrasing": _wx_phrasing(c_)[0], "phrasing_example": _wx_phrasing(c_)[1], "volume": int(_wx_rows[_wx_rows.country_code == c_].vol.max()),
+            "peak_utc": iso(b_.start_time_utc), "start_utc": iso(b_.start_time_utc)}
+
+
+def _wave_item(st_, m15, mj_, c_):
+    cpm_ = dict(zip(months, st_["countries_per_month"]))
+    mo_ = max(mj_, key=lambda x_: (cpm_[x_], x_))
+    r_ = wv[wv.topic_id.isin(st_["topic_ids"]) & (wv.country_code == c_) & (wv.month == mo_)] \
+        .sort_values(["vol", "start_time_utc"], ascending=[False, True])
+    return {"story": st_["story"], "group": st_["group"], "month": mo_, "countries": int(cpm_[mo_]),
+            "months_joined": len(mj_), "months_15plus": len(m15),
+            "peak_utc": iso(r_.start_time_utc.iloc[0]) if len(r_) else None,
+            "start_utc": iso(r_.start_time_utc.min()) if len(r_) else None}
 
 
 def _my_moments(c_):
-    out_ = {"shock": _best(_shock_events, c_), "appointment": _best(_appt_events, c_)}
-    wj_ = [(st_, m15, per_[c_]) for st_, m15, per_ in _wave_cc if c_ in per_]
-    if wj_:
-        st_, m15, mj_ = max(wj_, key=lambda z_: (len(z_[2]), len(z_[1])))
-        cpm_ = dict(zip(months, st_["countries_per_month"]))
-        mo_ = max(mj_, key=lambda x_: (cpm_[x_], x_))
-        r_ = wv[wv.topic_id.isin(st_["topic_ids"]) & (wv.country_code == c_) & (wv.month == mo_)] \
-            .sort_values(["vol", "start_time_utc"], ascending=[False, True])
-        out_["wave"] = {"story": st_["story"], "group": st_["group"], "month": mo_, "countries": int(cpm_[mo_]),
-                        "months_joined": len(mj_), "months_15plus": len(m15),
-                        "peak_utc": iso(r_.start_time_utc.iloc[0]) if len(r_) else None,
-                        "start_utc": iso(r_.start_time_utc.min()) if len(r_) else None}
-    else:
-        out_["wave"] = None
-    hr_ = _wx_pk.get(c_, {}).get("today_peak_hour")
-    r_ = _wx_rows[(_wx_rows.country_code == c_) & (_wx_rows.lh == hr_)] if hr_ is not None else _wx_rows.iloc[0:0]
-    if len(r_):
-        r_ = r_.assign(n=r_.h.map(_wx_n)).sort_values(["n", "start_time_utc"], ascending=[False, True])
-        b_ = r_.iloc[0]
-        out_["ritual"] = {"weather_hour": int(hr_), "day": b_.start_time_utc.strftime("%Y-%m-%d"),
-                          "countries_same_hour": int(b_.n), "phrasing": str(b_.query_raw),
-                          "peak_utc": iso(b_.start_time_utc), "start_utc": iso(b_.start_time_utc)}
-    else:
-        out_["ritual"] = None
+    top_ = {"shock": _rank(_shock_events, c_), "appointment": _rank(_appt_events, c_)}
+    wj_ = sorted([(st_, m15, per_[c_]) for st_, m15, per_ in _wave_cc if c_ in per_],
+                 key=lambda z_: (-len(z_[2]), -len(z_[1])))[:10]
+    top_["wave"] = [_wave_item(st_, m15, mj_, c_) for st_, m15, mj_ in wj_]
+    wx_ = _weather_moment(c_)
+    rit_ = _rank(_rit_events, c_, 10)
+    if wx_:
+        rit_ = sorted(rit_ + [wx_], key=lambda e_: (-e_["volume"], -e_["reach"], e_["date"]))[:10]
+    top_["ritual"] = rit_
+    out_ = {k_: (v_[0] if v_ else None) for k_, v_ in top_.items()}
+    out_["weather"] = wx_
+    out_["top10"] = top_
     return out_
 
 

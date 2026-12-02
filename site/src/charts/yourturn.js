@@ -36,6 +36,7 @@ export async function mountYourTurn(rootEl, daysData) {
 
   main.innerHTML = `
     <p class="chart-title">What each country was searching, hour by hour</p>
+    <p class="chart-sub">Each country is colored by the kind of its most-searched shared topic, hour by hour.</p>
     <p class="chart-sub yt-when" aria-live="polite"></p>
     <div class="legend yt-kinds" aria-hidden="true"><span>${sw("s")}Shock</span><span>${sw("a")}Appointment</span><span>${sw("w")}Wave</span><span>${sw("r")}Ritual</span><span>${sw("n")}Its own search</span><span>${sw("-")}No data</span></div>
     <div class="yt-map" tabindex="0" role="img" aria-roledescription="map"></div>
@@ -204,7 +205,7 @@ export async function mountYourTurn(rootEl, daysData) {
 
   // ------------------------------------------------------------------ the country card: its four moments
   const locale = (navigator.languages || [navigator.language || ""]).map((l) => (l.split("-")[1] || "").toUpperCase()).find((r) => wIndex.countries.some((c) => c.iso2 === r));
-  cardEl.innerHTML = `<p class="kicker">Your country</p><label class="sr-only" for="yt-country">Your country</label>
+  cardEl.innerHTML = `<p class="yt-cardtitle">Pick your country to see its biggest moments for each type of event</p><label class="sr-only" for="yt-country">Your country</label>
     <select id="yt-country">${wIndex.countries.map((c) => `<option value="${c.iso2}">${c.name}</option>`).join("")}</select>
     <div class="yt-cardbody" aria-live="polite"></div>`;
   const csel = cardEl.querySelector("#yt-country");
@@ -222,23 +223,42 @@ export async function mountYourTurn(rootEl, daysData) {
   async function showCard(iso) {
     const c = await loadData(`wrapped/${iso}.json`);
     const m = c.moments || {};
-    const item = (k, label, mo, main_, sub) => mo && mo.utc
-      ? `<li><button type="button" class="yt-moment" data-utc="${mo.utc}" data-k="${k}" data-name="${esc(main_.replace(/<[^>]+>/g, ""))}" data-reach="${esc(sub)}"><span class="yt-mk">${sw(k)}${label}</span><span class="yt-mn">${main_}</span><span class="yt-ms">${sub}</span></button></li>`
-      : `<li class="yt-none"><span class="yt-mk">${sw(k)}${label}</span><span class="yt-ms">${k === "r" ? "Too few weather searches" : "None it joined"}</span></li>`;
-    const r = m.ritual;
+    const T = m.top10 || {};
+    const dateOf = (x) => fmtDate(new Date(x.date));
+    const weatherName = (x) => `Weather at ${clock(x.hour)}${x.phrasing ? ` · ${esc(x.phrasing)}${x.phrasing_example ? ` (e.g. “${esc(x.phrasing_example)}”)` : ""}` : ""}`;
+    // each kind: [label, main text of an item, its line below, empty message]
+    const KINDS = {
+      s: ["Shock", "shock", (x) => esc(x.name), (x) => `${dateOf(x)} · ${x.countries} countries`, "None it joined"],
+      a: ["Appointment", "appointment", (x) => esc(x.name), (x) => `${dateOf(x)} · ${x.countries} countries`, "None it joined"],
+      w: ["Wave", "wave", (x) => esc(x.name), (x) => `${x.months_joined} of its ${x.months_15plus} months · widest in ${fmtMonth(new Date(x.month + "-01"))}, ${x.countries} countries`, "None it joined"],
+      r: ["Ritual", "ritual", (x) => (x.kind === "weather" ? weatherName(x) : esc(x.name)),
+        (x) => (x.kind === "weather" ? `${fmtDate(new Date(x.day))} · ${x.countries_same_hour} countries in the same hour` : `${dateOf(x)} · ${x.countries} countries`),
+        "Too few searches"],
+    };
+    const btn = (k, x, cls, inner) => `<button type="button" class="${cls}" data-utc="${x.utc}" data-k="${k}" data-name="${esc(KINDS[k][2](x).replace(/<[^>]+>/g, "").replace(/&[^;]+;/g, (e) => ({ "&amp;": "&", "&lt;": "<", "&gt;": ">", "&quot;": '"', "&#39;": "'" })[e] || e))}" data-reach="${esc(KINDS[k][3](x))}">${inner}</button>`;
+    const item = (k) => {
+      const [label, key, main_, sub, none] = KINDS[k];
+      const mo = m[key];
+      if (!mo || !mo.utc) return `<li class="yt-none"><span class="yt-mk">${sw(k)}${label}</span><span class="yt-ms">${none}</span></li>`;
+      const list = (T[key] || []).filter((x) => x.utc);
+      const top = list.length > 1
+        ? `<button type="button" class="yt-more" aria-expanded="false" aria-controls="yt-top-${k}">See top ${list.length} ▸</button>
+          <ol class="yt-top" id="yt-top-${k}" hidden>${list.map((x) => `<li>${btn(k, x, "yt-topi", `<span class="yt-tn">${main_(x)}</span><span class="yt-ts">${sub(x)}</span>`)}</li>`).join("")}</ol>`
+        : "";
+      return `<li>${btn(k, mo, "yt-moment", `<span class="yt-mk">${sw(k)}${label}</span><span class="yt-mn">${main_(mo)}</span><span class="yt-ms">${sub(mo)}</span>`)}${top}</li>`;
+    };
     body.innerHTML = `
       <p class="yt-headline">${pct(c.local_share)} of what trended in ${c.name} trended nowhere else.</p>
-      <p class="kicker yt-sec">Its biggest moments</p>
-      <ul class="yt-moments">
-        ${item("s", "Shock", m.shock, m.shock && esc(m.shock.name), m.shock && `${fmtDate(new Date(m.shock.date))} · ${m.shock.countries} countries`)}
-        ${item("a", "Appointment", m.appointment, m.appointment && esc(m.appointment.name), m.appointment && `${fmtDate(new Date(m.appointment.date))} · ${m.appointment.countries} countries`)}
-        ${item("w", "Wave", m.wave, m.wave && esc(m.wave.name), m.wave && `${m.wave.months_joined} of its ${m.wave.months_15plus} months · widest in ${fmtMonth(new Date(m.wave.month + "-01"))}, ${m.wave.countries} countries`)}
-        ${item("r", "Ritual", r, r && `Weather at ${clock(r.hour)}${c.weather_phrasings[0] ? ` · “${esc(c.weather_phrasings[0])}”` : ""}`, r && `${fmtDate(new Date(r.day))} · ${r.countries_same_hour} countries in the same hour`)}
-      </ul>
-      <p class="prompt yt-small">Click a moment to see it on the map.</p>
-      <p class="kicker yt-sec">Its search twin</p>
-      <p class="yt-twin">${esc(c.twin.name)}</p>${c.low_data ? `<p class="source">This country has little data, so read its numbers with care.</p>` : ""}`;
-    body.querySelectorAll(".yt-moment").forEach((b) => b.addEventListener("click", () => jumpTo(iso, b.dataset.utc, b.dataset.k, b.dataset.name, b.dataset.reach)));
+      <ul class="yt-moments">${["s", "a", "w", "r"].map(item).join("")}</ul>
+      <p class="prompt yt-small">Click a moment to see it on the map.</p>${c.low_data ? `<p class="source">This country has little data, so read its numbers with care.</p>` : ""}`;
+    body.querySelectorAll(".yt-moment, .yt-topi").forEach((b) => b.addEventListener("click", () => jumpTo(iso, b.dataset.utc, b.dataset.k, b.dataset.name, b.dataset.reach)));
+    body.querySelectorAll(".yt-more").forEach((b) => b.addEventListener("click", () => {
+      const ol = document.getElementById(b.getAttribute("aria-controls"));
+      const open = b.getAttribute("aria-expanded") !== "true";
+      b.setAttribute("aria-expanded", String(open));
+      ol.hidden = !open;
+      b.textContent = `${open ? "Hide" : "See"} top ${ol.children.length} ${open ? "▾" : "▸"}`;
+    }));
   }
   csel.value = locale || "MX";
   csel.addEventListener("change", () => { st.outline = null; st.forced = null; paint(0); showCard(csel.value); });
