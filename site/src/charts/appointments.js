@@ -29,7 +29,7 @@ export function mountAppointments(root, data) {
   const announce = liveRegion(root);
 
   root.innerHTML = `
-    <p class="chart-title">The world keeps a weekend appointment</p>
+    <p class="chart-title">Scheduled events that trended in 15 or more countries, by day</p>
     <p class="chart-sub ap-sub"></p>
     <div class="controls ap-controls">
       <span class="seg" role="group" aria-label="Filter">${Object.entries(FILTERS).map(([k, v]) => `<button type="button" data-f="${k}" aria-pressed="${k === "all"}" disabled>${v}</button>`).join("")}</span>

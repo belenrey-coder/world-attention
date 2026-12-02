@@ -38,7 +38,8 @@ export async function mountYourTurn(rootEl, daysData) {
   const announce = liveRegion(main);
 
   main.innerHTML = `
-    <p class="chart-title yt-when" aria-live="polite"></p>
+    <p class="chart-title">What each country was searching, hour by hour</p>
+    <p class="chart-sub yt-when" aria-live="polite"></p>
     <div class="controls yt-jumps" role="group" aria-label="Jump to"><span class="rd-show">Jump to:</span>${JUMPS.map((j, i) => `<button type="button" data-j="${i}">${j.label}</button>`).join("")}</div>
     <div class="yt-map" tabindex="0" role="img" aria-roledescription="map"></div>
     <p class="result yt-gapmsg" hidden>No data for this hour: Google’s collection had a gap.</p>

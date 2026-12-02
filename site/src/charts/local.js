@@ -77,7 +77,7 @@ export function mountLocal(root, data) {
   guessEl.querySelector(".lg-skip").addEventListener("click", () => reveal(null));
 
   // ------------------------------------------------------------------ piles chart
-  root.innerHTML = `<div class="lp-svg"></div>`;
+  root.innerHTML = `<p class="chart-title">Trending topics by number of countries reached, Nov. 2024–May 2026</p><div class="lp-svg"></div>`;
   const svgWrap = root.querySelector(".lp-svg");
   const svg = d3.select(svgWrap).append("svg").attr("role", "img")
     .attr("aria-label", `${data.takeaway} Three piles of real searches: ${piles.map((p) => `${fmtPct(p.share)} ${p.label}`).join(", ")}.`);

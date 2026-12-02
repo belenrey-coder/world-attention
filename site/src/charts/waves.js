@@ -17,7 +17,7 @@ export function mountIran(root, data) {
   const N = neutral();
   const days = data.days.map((d) => ({ ...d, t: new Date(d.date) }));
   root.innerHTML = `
-    <p class="chart-title">Iran kept coming back</p>
+    <p class="chart-title">Countries searching for Iran, by day</p>
     <p class="chart-sub">Countries where any search about Iran trended, each day. Hover or tap a day to see what people searched; hatched days had gaps in the data.</p>
     <div class="ir-svg"></div>`;
   const wrap = root.querySelector(".ir-svg");
@@ -116,7 +116,7 @@ export function mountSpeed(root, data) {
   const LABEL = { Syria: "spread over half a day", Iran: "50 countries within the hour" };
   const R = data.returns;
   root.innerHTML = `
-    <p class="chart-title">Searches move at the speed of the news</p>
+    <p class="chart-title">Two returns, hour by hour: the fall of Assad and US strikes on Iran</p>
     <p class="chart-sub">Two returns on the same clock. When Damascus fell after a days-long advance, searches spread over half a day. When the United States struck Iran, 50 countries were searching within the hour.</p>
     <div class="sp-svg"></div>`;
   const wrap = root.querySelector(".sp-svg");

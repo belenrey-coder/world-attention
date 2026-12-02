@@ -44,6 +44,8 @@ export async function mountOpening(root, data) {
   // ------------------------------------------------------------------ DOM
   root.replaceChildren();
   root.insertAdjacentHTML("beforeend", `
+    <p class="chart-title op-title">Pope Francis on Google’s trending lists, April 21, 2025</p>
+    <p class="chart-sub op-sub">Each country shaded by the 10-minute refresh in which he first appeared (UTC)</p>
     <div class="op-counter" aria-hidden="true"></div>
     <div class="op-map"></div>
     <div class="op-squares"></div>
@@ -185,7 +187,10 @@ export async function mountOpening(root, data) {
     const stage = root.parentElement;
     const cs = getComputedStyle(stage);
     const stageH = stage.clientHeight - parseFloat(cs.paddingTop) - parseFloat(cs.paddingBottom);
-    const fixed = counter.offsetHeight + after.offsetHeight + sqH + 24;
+    // the chart title and subtitle above the counter take their height (margins included) from the map's room
+    const outerH = (el) => { const c = getComputedStyle(el); return el.offsetHeight + parseFloat(c.marginTop) + parseFloat(c.marginBottom); };
+    const titleH = outerH(root.querySelector(".op-title")) + outerH(root.querySelector(".op-sub"));
+    const fixed = titleH + counter.offsetHeight + after.offsetHeight + sqH + 24;
     const roomH = Math.max(140, stageH - fixed);
     projection.fitWidth(1000, fc);
     const ratio = path.bounds(fc)[1][1] / 1000;

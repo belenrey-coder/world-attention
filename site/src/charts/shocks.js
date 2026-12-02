@@ -1,6 +1,7 @@
 // Chapter 2 · Shocks (docs/SPEC.md, Chapter 2): the top 5% of shocks (25, ties kept) as step lines, x = 0 to 3 hours from the third
 // country, y = countries reached. Five steps, only color changes: 1 all grey; 2 deaths, 3 outages, 4 politics or
-// conflict in their color; 5 the widest of each type, labelled. The legend filter and the measure toggle unlock at 5.
+// conflict in their color; 5 the widest of each type, labelled. The legend filter and the measure toggle work from the
+// start; a step change clears the filter.
 import * as d3 from "d3";
 import { scrolly } from "../lib/scrolly.js";
 import { createTooltip } from "../lib/tooltip.js";
@@ -33,7 +34,6 @@ export function mountShocks(root, data) {
     const s = shocks.find((x) => x.name === f.name && x.date === f.date);
     if (s) fourIds.set(s.id, f.note || `${s.countries_24h} countries in 24 h`);
   });
-  const unlocked = () => st.step >= LAST;
   const scrollyEl = document.getElementById("shocks-scrolly");
   const after = document.getElementById("shocks-after");
   const announce = liveRegion(root);
@@ -60,7 +60,6 @@ export function mountShocks(root, data) {
 
   // ------------------------------------------------------------------ state
   const st = { step: 0, measure: "count", filter: null, selected: null, hover: null, drawn: false };
-  const controls = root.querySelector(".sh-controls");
 
   const svg = d3.select(plot).append("svg").attr("role", "img").attr("aria-roledescription", "chart")
     .attr("aria-label", `${data.takeaway} Step lines for the ${data.shocks.length} widest shocks: ${TYPES.map((tp) => `${data.counts[tp]} ${TYPE_PLURAL[tp]}`).join(", ")}. Arrow keys move through the lines in order of reach; Enter opens a line.`);
@@ -101,8 +100,6 @@ export function mountShocks(root, data) {
       .attr("stroke-width", function () { return this.__st.width; }).attr("opacity", function () { return this.__st.op; });
     drawLabels();
     drawLegend();
-    // the legend filter and the measure toggle appear at step 5 (their space is kept, so nothing moves)
-    legend.style.visibility = controls.style.visibility = unlocked() ? "visible" : "hidden";
     resetBtn.hidden = !(st.filter || st.selected != null);
   }
 
@@ -201,7 +198,6 @@ export function mountShocks(root, data) {
       const n = data.counts[tp];
       b.innerHTML = `<i class="swatch" style="background:${TYPE_COLOR[tp]}"></i>` +
         `<b>${n}</b> ${TYPE_PLURAL[tp]}`;
-      b.disabled = !unlocked();
       b.setAttribute("aria-pressed", String(st.filter === tp));
       b.addEventListener("click", () => { setFilter(st.filter === tp ? null : tp); });
       legend.appendChild(b);
@@ -314,8 +310,10 @@ export function mountShocks(root, data) {
     });
   }
   scrolly(scrollyEl, (i, dir, { animate }) => {
-    st.step = Math.max(0, i);
-    if (!unlocked() && st.filter) { st.filter = null; buildVoronoi(); } // back above step 5: no filter
+    const step = Math.max(0, i);
+    // the steps drive the colors: a step change clears any filter the reader set (Belen, Dec. 1)
+    if (step !== st.step && st.filter) { st.filter = null; st.hover = null; tip.hide(true); buildVoronoi(); }
+    st.step = step;
     if (animate && i === 0) drawIn(); else st.drawn = true; // lines draw only when step 1 is entered by scrolling
     restyle(animate ? ms(300) : 0);
   });

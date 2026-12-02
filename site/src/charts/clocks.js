@@ -26,6 +26,7 @@ export function mountClocks(root, data) {
   const announce = liveRegion(root);
 
   root.innerHTML = `
+    <p class="chart-title">Three searches on world time and local time: the weather, Pope Francis and New Year’s Eve</p>
     <div class="controls clk-controls">
       <span class="seg" role="group" aria-label="Clock"><button type="button" data-c="world" aria-pressed="true">World time</button><button type="button" data-c="local" aria-pressed="false">Local time</button></span>
       <label class="sr-only" for="clk-event">Event</label>

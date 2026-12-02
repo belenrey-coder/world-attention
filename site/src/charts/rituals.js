@@ -30,7 +30,7 @@ export async function mountWeatherMap(root, data) {
   const land = world; // shared land (lib/world.js)
   const ordered = data.countries.slice().sort((a, b) => a.utc_peak_hour - b.utc_peak_hour || a.utc_offset_h - b.utc_offset_h);
   root.innerHTML = `
-    <p class="chart-title">The weather at 6 a.m., everywhere</p>
+    <p class="chart-title">Countries where it is 6 a.m., hour by hour, and where weather searches peak</p>
     <p class="chart-sub">Each country lights up at the local hour its weather searches usually peak. The lines show where it is each hour of the day; they move west as the day goes by.</p>
     <div class="controls wm-controls">
       <button type="button" class="wm-play">▶ Play one day</button>
@@ -170,7 +170,7 @@ export function mountUsualDay(root, data) {
   const maxC = d3.max(days, (d) => d3.max(d.today));
   const color = d3.scaleQuantize([0, Math.max(30, maxC)], P.slice(0, 7));
   root.innerHTML = `
-    <p class="chart-title">A usual day, every day</p>
+    <p class="chart-title">Countries where weather starts trending, by local hour</p>
     <p class="chart-sub">On a usual day, weather starts trending in about ${Math.round(data.usual_day.peak_mean)} countries at ${data.usual_day.peak_hour} a.m. Below, every day of the archive: the same stripe, day after day. Hover over an hour for its average; hover over a day to see which countries searched.</p>
     <div class="ud-line"></div>
     <div class="ud-grid"><canvas></canvas></div>`;
