@@ -504,7 +504,6 @@ export async function mountOpening(root, data) {
   showTheData(afterEl, {
     methodology: "opening",
     caption: `${trending.length} countries where Pope Francis trended within 24 hours of the announcement, Apr. 21, 2025`,
-    filename: "pope-francis-first-trending",
     columns: [
       { key: "name", label: "Country" },
       { key: "refresh", label: "First trending (UTC)", format: (v, r) => utcLabel(r).replace(" UTC", ""), sortValue: (r) => r.minutes_after_first },

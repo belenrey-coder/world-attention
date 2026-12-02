@@ -90,7 +90,7 @@ export function mountIran(root, data) {
   });
   showTheData(root, {
     methodology: "iran",
-    caption: "Countries where Iran trended, per UTC day", filename: "iran-per-day",
+    caption: "Countries where Iran trended, per UTC day",
     columns: [{ key: "date", label: "Date" }, { key: "countries", label: "Countries", num: true },
       { key: "gap", label: "Gap day", format: (v) => (v ? "yes" : "") }, { key: "searches", label: "Top searches", format: (v) => v.join("; ") }],
     rows: days,
@@ -173,7 +173,7 @@ export function mountSpeed(root, data) {
   });
   showTheData(root, {
     methodology: "speed",
-    caption: "New countries searching after the start: Syria (fall of Assad) and Iran (US strikes)", filename: "two-returns",
+    caption: "New countries searching after the start: Syria (fall of Assad) and Iran (US strikes)",
     columns: [{ key: "m", label: "Minutes after the start", num: true }, { key: "Syria", label: "Syria", num: true }, { key: "Iran", label: "Iran", num: true }],
     rows: mins.map((m) => ({ m, Syria: val(R.find((r) => r.key === "Syria"), m), Iran: val(R.find((r) => r.key === "Iran"), m) })),
   });
@@ -407,7 +407,7 @@ export function mountRidge(root, data) {
   after.innerHTML = `<p class="chart-sub">Hover over a story to see what brought it back; tap a story to see it day by day.</p>`;
   showTheData(after, {
     methodology: "ridge",
-    caption: "Countries per month for the 18 wave stories", filename: "wave-stories-per-month",
+    caption: "Countries per month for the 18 wave stories",
     columns: [{ key: "story", label: "Story" }, { key: "group", label: "Group", format: (v) => data.groups[v] }]
       .concat(data.months.map((m, i) => ({ key: `m${i}`, label: m, num: true })))
       .concat([{ key: "peak_label", label: "Widest return" }]),

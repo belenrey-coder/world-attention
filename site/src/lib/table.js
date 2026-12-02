@@ -1,29 +1,14 @@
 import { methodologyHtml } from "../methodology.js";
 import { reducedMotion } from "./a11y.js";
-// "Show the data": a toggle that reveals the plain HTML table behind a chart, sortable, with a CSV download built
-// in the browser from the same rows (no CSV file is published).
+// "Show the data": a toggle that reveals the plain HTML table behind a chart, sortable, with no download
+// (docs/SPEC.md, "Methodology and Show the data, one style").
 
 /**
  * container: element to mount into.
  * columns: [{ key, label, num?: bool, format?: (v, row) => string, sortValue?: (row) => any }]
- * rows: array of objects. caption: string. filename: download name (without .csv).
+ * rows: array of objects. caption: string.
  */
-/** Build a CSV in the browser and download it (no CSV file is published). */
-export function downloadCSV(filename, columns, rows, cell = (c, r) => (c.format ? c.format(r[c.key], r) : r[c.key] ?? "")) {
-  const esc = (v) => { const s = String(v ?? ""); return /[",\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s; };
-  const lines = [columns.map((c) => esc(c.label)).join(",")]
-    .concat(rows.map((r) => columns.map((c) => esc(cell(c, r))).join(",")));
-  const blob = new Blob(["\ufeff" + lines.join("\n")], { type: "text/csv;charset=utf-8" });
-  const a = document.createElement("a");
-  a.href = URL.createObjectURL(blob);
-  a.download = `${filename}.csv`;
-  document.body.appendChild(a);
-  a.click();
-  setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 0);
-}
-
 /**
- * extra: [{ label, onClick }] buttons shown next to "Download CSV".
  * methodology: a key of METHODS (src/methodology.js): adds a "Methodology" toggle beside "Show the data".
  */
 // an opened panel that starts below the bottom of the screen is scrolled up into view, so the click visibly does something
@@ -31,7 +16,7 @@ function reveal(el) {
   if (el.getBoundingClientRect().top > window.innerHeight - 120) el.scrollIntoView({ block: "nearest", behavior: reducedMotion() ? "auto" : "smooth" });
 }
 
-export function showTheData(container, { columns, rows, caption, filename, label = "Show the data", extra = [], methodology = null }) {
+export function showTheData(container, { columns, rows, caption, label = "Show the data", methodology = null }) {
   const wrap = document.createElement("div");
   wrap.className = "show-data";
   wrap.dataset.open = "false";
@@ -54,20 +39,6 @@ export function showTheData(container, { columns, rows, caption, filename, label
   const tbody = document.createElement("tbody");
   table.append(cap, thead, tbody);
   tw.appendChild(table);
-
-  const actions = document.createElement("div");
-  actions.className = "table-actions";
-  const dl = document.createElement("button");
-  dl.type = "button";
-  dl.textContent = "Download CSV";
-  actions.appendChild(dl);
-  extra.forEach((x) => {
-    const b = document.createElement("button");
-    b.type = "button";
-    b.textContent = x.label;
-    b.addEventListener("click", x.onClick);
-    actions.appendChild(b);
-  });
 
   let sortKey = null;
   let sortDir = 1;
@@ -129,23 +100,10 @@ export function showTheData(container, { columns, rows, caption, filename, label
     if (open) reveal(tw);
   });
 
-  dl.addEventListener("click", () => {
-    const esc = (s) => (/[",\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s);
-    const lines = [columns.map((c) => esc(c.label)).join(",")]
-      .concat(data.map((r) => columns.map((c) => esc(cell(c, r))).join(",")));
-    const blob = new Blob(["﻿" + lines.join("\n")], { type: "text/csv;charset=utf-8" });
-    const a = document.createElement("a");
-    a.href = URL.createObjectURL(blob);
-    a.download = `${filename}.csv`;
-    document.body.appendChild(a);
-    a.click();
-    setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 0);
-  });
-
   const bar = document.createElement("div");
   bar.className = "sd-toggles";
   bar.appendChild(toggle);
-  const parts = [bar, tw, actions];
+  const parts = [bar, tw];
   if (methodology) parts.push(methodologyPanel(methodology, bar, `${id}-m`));
   wrap.append(...parts);
   container.appendChild(wrap);

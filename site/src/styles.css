@@ -236,8 +236,7 @@ svg :focus-visible { outline: none; }
 .show-data { margin-top: 12px; }
 .show-data > button { font-size: 13px; min-height: 36px; }
 .show-data .table-wrap { max-height: 420px; overflow: auto; border: 1px solid var(--rule); margin-top: 8px; }
-.show-data[data-open="false"] .table-wrap, .show-data[data-open="false"] .table-actions { display: none; }
-.table-actions { display: flex; gap: 8px; margin-top: 8px; }
+.show-data[data-open="false"] .table-wrap { display: none; }
 table.data { border-collapse: collapse; width: 100%; font-size: 13px; }
 table.data caption { text-align: left; font-size: 13px; color: var(--muted); padding: 8px 10px; }
 table.data th, table.data td { text-align: left; padding: 6px 10px; border-bottom: 1px solid var(--rule); }
@@ -414,8 +413,11 @@ table.data th[aria-sort="descending"] button::after { content: " ▼"; font-size
 
 /* Show the data · Methodology: two toggles side by side under every chart */
 .sd-toggles { display: flex; flex-wrap: wrap; gap: 4px 20px; }
-.sd-toggles > button { font-size: 13px; min-height: 36px; }
-.methodology { max-width: 640px; margin-top: 8px; padding: 12px 16px; border-left: 2px solid var(--rule); font-family: var(--sans); font-size: 13px; line-height: 1.5; color: var(--muted); }
+.sd-toggles > button { font-size: 13px; min-height: 32px; }
+/* every Methodology panel opens like the Opening's: at the full width of its chart's stage, 15 px; two columns only
+   when the panel is 900 px or wider (900 - 40 padding - 2 border = 858 >= 2 x 405 + 48 gap), else one */
+.methodology { max-width: none; columns: 405px 2; column-gap: 48px; margin-top: 8px; padding: 16px 20px; border-left: 2px solid var(--rule); font-family: var(--sans); font-size: 15px; line-height: 1.55; color: var(--muted); }
+.methodology p { break-inside: avoid; }
 .methodology p { margin: 0 0 8px; }
 .methodology p:last-child { margin-bottom: 0; }
 
@@ -486,7 +488,6 @@ section.chapter.op-chapter { padding-top: 0; border-top: 0; }
 .op-find .search input { width: 200px; }
 .op-find .op-result { flex: 1; margin: 0; }
 .op-toggles { margin-top: 10px; }
-.op-toggles .sd-toggles > button { min-height: 32px; }
 .op-play { white-space: nowrap; }
 .op-range-wrap { display: flex; flex-direction: column; }
 .op-range { width: 100%; height: 32px; accent-color: var(--ink); margin: 0; }
@@ -497,8 +498,6 @@ section.chapter.op-chapter { padding-top: 0; border-top: 0; }
 .op-stage-w .show-data { margin-top: 0; }
 .op-stage-w .show-data > .table-wrap { margin-top: 8px; }
 /* the Opening's Methodology opens at the full stage width, in two columns */
-.op-stage-w .methodology, .lp-after .methodology, .m-wide .methodology { max-width: none; columns: 2; column-gap: 48px; font-size: 15px; line-height: 1.55; padding: 16px 20px; }
-.op-stage-w .methodology p, .lp-after .methodology p, .m-wide .methodology p { break-inside: avoid; }
 .methodology b { color: var(--ink); font-weight: 700; }
 .methodology a { color: var(--ink); }
 .op-steps { position: relative; margin-top: -100vh; margin-top: -100svh; pointer-events: none; }

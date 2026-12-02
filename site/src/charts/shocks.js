@@ -322,7 +322,6 @@ export function mountShocks(root, data) {
   showTheData(after, {
     methodology: "shocks",
     caption: `The ${data.shocks.length} widest shocks, Nov. 2024 to May 2026 (event level, timed from the third country)`,
-    filename: "widest-shocks",
     columns: [
       { key: "label", label: "Shock" },
       { key: "date", label: "Date" },

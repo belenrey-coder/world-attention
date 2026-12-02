@@ -303,7 +303,6 @@ export async function mountYourTurn(rootEl, daysData) {
   table = showTheData(main, {
     methodology: "yourturn",
     caption: "This hour: each country's top active search and the shared topic it is part of (world time)",
-    filename: "hour-by-country",
     columns: [{ key: "name", label: "Country" }, { key: "own", label: "Its top search" }, { key: "shared", label: "Shared topic" },
       { key: "kind", label: "Kind" }, { key: "spreading", label: "Spreading or lingering" }],
     rows: [],

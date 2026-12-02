@@ -18,6 +18,8 @@ This is the build contract for the article: every chart, what readers see, what 
 
 **Shocks legend and toggle (Belen, Dec. 1).** The legend (types) and the measure toggle are visible from the start of the chart, not only after step 5; scroll steps still drive the colors, and a step change clears any filter the reader set.
 
+**Methodology and Show the data, one style (Belen, Dec. 1).** Every Methodology toggle in the article uses the Opening's style: the same button, and a panel that opens at full stage width in two columns at 15 px, ending with its link into How we made this. Show the data tables are plain, sortable HTML tables with no download: remove every CSV download link (and the download of sampled searches). This overrides any "+ CSV" mention in the chapter tables.
+
 ## Global rules
 
 **Color.** Two schemes, one job each. Nothing else gets a hue.

@@ -292,7 +292,6 @@ export function mountAppointments(root, data) {
   showTheData(after, {
     methodology: "appointments",
     caption: `Scheduled events in 15 or more countries, per UTC day (${days.length} days; gap days flagged)`,
-    filename: "scheduled-events-per-day",
     columns: [
       { key: "date", label: "Date" },
       { key: "weekday", label: "Weekday", format: (v) => WD[v] },
@@ -433,7 +432,6 @@ export function mountCompare(root, data) {
   showTheData(root.querySelector(".cmp-data"), {
     methodology: "compare",
     caption: "Countries reached by scheduled events: the five widest football matches, other sport and everything else, plus the Oscars 2026",
-    filename: "scheduled-events-compared",
     columns: [{ key: "group", label: "Group" }, { key: "event", label: "Event" }, { key: "date", label: "Date" },
       { key: "reach", label: "Countries", num: true }],
     rows: all.flatMap((g) => g.items.map((e) => ({ group: g.label + (e.extra ? " (outside the top 5)" : ""), ...e }))),

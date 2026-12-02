@@ -233,7 +233,6 @@ export function mountClocks(root, data) {
   showTheData(after, {
     methodology: "clocks",
     caption: "World and local times per country: weather peak, first Pope Francis search, New Year’s Eve peak",
-    filename: "two-clocks",
     columns: [{ key: "name", label: "Country" }, { key: "offset", label: "UTC offset (h)", num: true },
       { key: "ww", label: "Weather, world" }, { key: "wl", label: "Weather, local" },
       { key: "pw", label: "Pope Francis, world" }, { key: "pl", label: "Pope Francis, local" },
