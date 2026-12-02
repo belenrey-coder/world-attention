@@ -98,6 +98,9 @@ export const methodologyHtml = (key) => (METHODS[key] || []).map((p) => `<p>${p}
 /** One panel for several charts: each chart's text under a small heading, then one link line (their parts, once). */
 export function methodologyGroupHtml(items) {
   const parts = [...new Set(items.flatMap(({ key }) => HOW_FOR[key] || ["data"]))];
-  return items.map(({ key, heading }) => `<p class="m-head">${heading}</p>` + (METHODS[key] || []).map((p) => `<p>${p}</p>`).join("")).join("") +
+  // a paragraph the charts share (the source) is shown once, under the first chart that has it
+  const seen = new Set();
+  return items.map(({ key, heading }) => `<p class="m-head">${heading}</p>` +
+    (METHODS[key] || []).filter((p) => !seen.has(p) && seen.add(p)).map((p) => `<p>${p}</p>`).join("")).join("") +
     `<p class="m-how">→ How we made this: ${parts.map((k) => `<a href="#how-${k}">${HOW_PARTS[k]}</a>`).join(" · ")}</p>`;
 }
