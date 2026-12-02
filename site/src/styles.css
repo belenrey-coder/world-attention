@@ -125,6 +125,10 @@ h2 {
 
 .chart-title { font-family: var(--sans); font-size: 17px; font-weight: 700; margin: 0 0 4px; }
 .chart-sub { font-family: var(--sans); font-size: 14px; color: var(--muted); margin: 0 0 14px; line-height: 1.4; }
+/* reader prompts ("Hover over…", "Pick a day…", "Drag the dot…"): one style in every chapter */
+.prompt { font-family: var(--sans); font-size: 13px; line-height: 1.4; color: var(--muted); margin: 8px 0 10px; }
+/* Waves: the prompt and the toggles at the ridgeline's left edge (--rd-indent, set by waves.js); the panel full width */
+.rd-after > .prompt, .rd-after .sd-toggles { padding-left: var(--rd-indent, 0px); }
 .source { font-family: var(--sans); font-size: 12px; color: var(--faint); margin-top: 10px; line-height: 1.45; }
 .label, .legend, .controls, .tooltip, table.data { font-family: var(--sans); }
 
@@ -341,15 +345,17 @@ table.data th[aria-sort="descending"] button::after { content: " ▼"; font-size
 .scrolly.stacked { display: flex; flex-direction: column; }
 .scrolly.stacked .graphic { order: -1; align-self: stretch; position: sticky; top: 0; height: auto; z-index: 3; background: var(--paper); padding: 16px 0 8px; border-bottom: 1px solid var(--rule); }
 .scrolly.stacked .steps { z-index: 1; max-width: 420px; margin-top: 0; pointer-events: auto; }
-/* cards 40 px apart: each card becomes current when the previous one reaches the chart (appointments.js), so it is
-   fully visible by then; the last card leaves room for the chart to stay sticky while it is read */
-.scrolly.stacked .step { margin: 0 0 40px; }
-.scrolly.stacked .step:first-child { margin-top: 20vh; }
-.scrolly.stacked .step:last-child { margin-bottom: 55vh; }
+/* each card pins just under the calendar (--appt-pin, set by appointments.js) for about one screen of scrolling,
+   inside its own wrapper; when the wrapper ends, the next card is directly below and takes over (scrolly "stick") */
+.scrolly.stacked .step-wrap { height: 100vh; padding-top: 24px; }
+.scrolly.stacked .step-wrap:first-child { margin-top: 20vh; }
+.scrolly.stacked .step-wrap:last-child { height: auto; padding-bottom: 55vh; }
+.scrolly.stacked .step { position: sticky; top: var(--appt-pin, 430px); margin: 0; }
 @media (max-width: 699px) {
   /* phones: the chart is too tall to scroll under, so the cards go over it */
   .scrolly.stacked .steps { margin-top: 0; z-index: 4; }
-  .scrolly.stacked .step { margin: 0 var(--gutter) 70vh; }
+  .scrolly.stacked .step-wrap { height: auto; padding: 0; margin: 0; }
+  .scrolly.stacked .step { position: static; margin: 0 var(--gutter) 70vh; }
 }
 
 /* ---------------------------------------------------------------- Waves */

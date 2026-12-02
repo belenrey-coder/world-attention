@@ -171,7 +171,8 @@ export function mountUsualDay(root, data) {
   const color = d3.scaleQuantize([0, Math.max(30, maxC)], P.slice(0, 7));
   root.innerHTML = `
     <p class="chart-title">Countries where weather starts trending, by local hour</p>
-    <p class="chart-sub">On a usual day, weather starts trending in about ${Math.round(data.usual_day.peak_mean)} countries at ${data.usual_day.peak_hour} a.m. Below, every day of the archive: the same stripe, day after day. Hover over an hour for its average; hover over a day to see which countries searched.</p>
+    <p class="chart-sub">On a usual day, weather starts trending in about ${Math.round(data.usual_day.peak_mean)} countries at ${data.usual_day.peak_hour} a.m. Below, every day of the archive: the same stripe, day after day.</p>
+    <p class="prompt">Hover over an hour for its average; hover over a day to see which countries searched.</p>
     <div class="ud-line"></div>
     <div class="ud-grid"><canvas></canvas></div>`;
   const lw = root.querySelector(".ud-line");

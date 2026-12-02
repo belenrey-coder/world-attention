@@ -50,7 +50,7 @@ export async function mountYourTurn(rootEl, daysData) {
       <input id="yt-range" type="range" min="0" max="23" step="1" value="8">
       <span class="yt-hlabel"></span>
     </div>
-    <p class="chart-sub" style="margin:10px 0 4px">Pick a day: each bar is the day’s widest moment; dark blue = a shock.</p>
+    <p class="prompt" style="margin:10px 0 4px">Pick a day: each bar is the day’s widest moment; dark blue = a shock.</p>
     <div class="yt-strip" tabindex="0" role="slider" aria-label="Day" aria-valuemin="0" aria-valuemax="${days.length - 1}"></div>`;
   const mapWrap = main.querySelector(".yt-map");
   const legend = main.querySelector(".yt-legend");

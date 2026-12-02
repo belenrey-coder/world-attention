@@ -592,6 +592,7 @@ WAVE_PEAK_LABELS = {
 
 
 def build_waves():
+    import re
     import pandas as pd
     sp = load(STORY / "waves_speed.json")
     ch = load(STORY / "waves_chart.json")
@@ -614,7 +615,12 @@ def build_waves():
             if mo in mn:
                 drivers[mo] = mn[mo]
             elif mo in ret and ret[mo].get("biggest_moment"):
-                drivers[mo] = f"biggest moment: {ret[mo]['biggest_moment']['topic']}"
+                # the month's biggest moment, without a "biggest moment:" prefix, and only when its topic says more
+                # than the story's own name ("Iran" for Iran, "Meta Platforms" for Meta say nothing new)
+                tp = ret[mo]["biggest_moment"]["topic"]
+                base = re.sub(r" \(.*\)$", "", x["story"]).lower()
+                if base not in tp.lower() and tp.lower() not in base:
+                    drivers[mo] = tp
         best = max((r for r in br if r["story"] == x["story"] or r["story"].startswith(x["story"] + " (")),
                    key=lambda r: r["total_72h"], default=None)
         assert x["story"] in WAVE_PEAK_LABELS, f"no approved peak label for {x['story']}"

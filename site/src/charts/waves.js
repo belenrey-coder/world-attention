@@ -116,7 +116,8 @@ export function mountRidge(root, data) {
     rows.select(".peak").attr("text-anchor", (s) => (nearRight(s) ? "end" : "start"))
       .attr("x", (s) => x(new Date(`${s.peak_month}-01`)) + (nearRight(s) ? -6 : 4)).attr("y", (s) => -Math.min(rowH * 1.8, (s.peak_countries / 125) * rowH * 1.8) - 3)
       .attr("font-size", 11).attr("font-weight", 700).attr("fill", N.ink)
-      .text((s) => (lit(s) && s.peak_label ? `${s.peak_label} · ${s.peak_countries}` : "")); // no label when the cause is undocumented
+      // no documented cause: only the month and the countries (never the story's own name)
+      .text((s) => (lit(s) ? `${s.peak_label || d3.utcFormat("%b %Y")(new Date(`${s.peak_month}-01`))} · ${s.peak_countries}` : ""));
     drawBands();
   }
   function drawBands() {
@@ -220,7 +221,14 @@ export function mountRidge(root, data) {
   });
 
   // ------------------------------------------------------------------ after
-  after.innerHTML = `<p class="chart-sub">Hover over a story to see what brought it back; tap a story to see it day by day.</p>`;
+  // the prompt and the toggles start at the ridgeline's left edge (the graphic column); the Methodology panel opens at
+  // the full width, as in the other chapters
+  after.classList.add("rd-after");
+  after.innerHTML = `<p class="prompt">Hover over a story to see what brought it back; click a story to see it day by day.</p>`;
+  const graphicEl = scrollyEl.querySelector(".graphic");
+  const indent = () => after.style.setProperty("--rd-indent", `${Math.max(0, Math.round(graphicEl.getBoundingClientRect().left - after.getBoundingClientRect().left))}px`);
+  new ResizeObserver(indent).observe(scrollyEl);
+  indent();
   showTheData(after, {
     methodology: "ridge",
     caption: "Countries per month for the 18 wave stories",

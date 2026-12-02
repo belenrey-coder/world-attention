@@ -202,7 +202,7 @@ export function mountShocks(root, data) {
       b.addEventListener("click", () => { setFilter(st.filter === tp ? null : tp); });
       legend.appendChild(b);
     });
-    legend.insertAdjacentHTML("beforeend", `<span class="tt-muted">of the widest ${data.shocks.length} · click a type to filter</span>`);
+    legend.insertAdjacentHTML("beforeend", `<span class="prompt">of the widest ${data.shocks.length} · click a type to filter</span>`);
   }
   function setFilter(tp) {
     st.filter = tp;

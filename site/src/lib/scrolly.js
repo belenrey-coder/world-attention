@@ -45,11 +45,12 @@ const line = (offset) => (typeof offset === "function" ? offset() : window.inner
 
 /** Scroll steps: container is a .scrolly with .step children. */
 // Charts whose sticky graphic covers the top of the screen (stacked layout) pass cover: () => px of the graphic's
-// bottom edge. Then the current step is positional in a different way: the first card is current once it is fully on
-// screen; each later card once the previous card's top reaches the graphic (so the previous one never slides under the
-// graphic while current); a card is highlighted only while its top is below the graphic (the last one dims as it goes
-// under; the chart's step does not change).
-export function scrolly(container, onStep, { offset = 0.5, cover = null } = {}) {
+// bottom edge, and stick: () => px where their cards pin (each card is sticky in a one-screen wrapper, just under
+// the graphic). Then the current step is positional in a different way: the first card is current once it is fully
+// on screen; each later card as soon as the previous card leaves its pin (it is then directly below it, fully
+// visible), so one card is always current and none is current under the graphic; a card is highlighted only while its
+// top is below the graphic (the last one dims as it goes under; the chart's step does not change).
+export function scrolly(container, onStep, { offset = 0.5, cover = null, stick = null } = {}) {
   const steps = [...container.querySelectorAll(".step")];
   let cur = null;
   let wasPast = false;
@@ -58,7 +59,8 @@ export function scrolly(container, onStep, { offset = 0.5, cover = null } = {}) 
       const g = cover();
       const r = steps.map((s) => s.getBoundingClientRect());
       let idx = r[0].bottom <= window.innerHeight - 24 ? 0 : -1;
-      for (let k = 1; k < steps.length; k++) if (r[k - 1].top < g) idx = k;
+      const pin = stick ? stick() : g;
+      for (let k = 1; k < steps.length; k++) if (r[k - 1].top < pin - 1) idx = k;
       return idx;
     }
     const y = line(offset);
@@ -68,7 +70,7 @@ export function scrolly(container, onStep, { offset = 0.5, cover = null } = {}) 
   }
   function highlight(idx) {
     const g = cover ? cover() : -Infinity;
-    steps.forEach((el, k) => el.classList.toggle("is-active", k === idx && el.getBoundingClientRect().top >= g - 1));
+    steps.forEach((el, k) => el.classList.toggle("is-active", k === idx && el.getBoundingClientRect().top >= g));
   }
   function sync(source, down) {
     const idx = indexNow();

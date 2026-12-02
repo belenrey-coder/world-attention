@@ -16,6 +16,7 @@ const COUNT_BINS = [{ lo: 0, hi: 0, label: "0" }, { lo: 1, hi: 4, label: "1–4"
 const REACH_BINS = [{ lo: 0, hi: 14, label: "none" }, { lo: 15, hi: 49, label: "15–49" }, { lo: 50, hi: 79, label: "50–79" },
   { lo: 80, hi: 99, label: "80–99" }, { lo: 100, hi: 114, label: "100–114" }, { lo: 115, hi: 125, label: "115–125" }];
 const LABELLED = { "2026-03-15": "Oscars", "2025-01-20": "Inauguration", "2025-05-08": "Conclave" };
+const LABEL_BELOW = new Set(["2026-03-15"]); // the Oscars (a Sunday, the bottom row): label under the month labels
 const FILTERS = { all: "Everything", no_football: "Without football", no_sport: "Without any sport" };
 
 export function mountAppointments(root, data) {
@@ -59,6 +60,7 @@ export function mountAppointments(root, data) {
     .attr("aria-label", `${data.takeaway} Calendar of ${days.length} days, one square per day; arrow keys move day by day.`);
   const hatch = hatchPattern(svg);
   const gCells = svg.append("g");
+  const gLeaders = svg.append("g"); // over the tiles, under the axis text (the Oscars leader crosses the month labels)
   const gAxis = svg.append("g");
   const gNotes = svg.append("g");
   let cells, W, phone, pos;
@@ -74,13 +76,13 @@ export function mountAppointments(root, data) {
       // top band: event labels (y 12) with leaders, then the year over each January 1 rule (y top - 5)
       const top = 46;
       pos = (d) => ({ x: left + weekOf(d) * c, y: top + d.weekday * c, s: c - g, g });
-      H = top + 7 * c + 22;
+      H = top + 7 * c + 40; // room under the month labels for the Oscars label
       gAxis.selectAll("*").remove();
       WD.forEach((w, i) => { if (i % 2 === 0) gAxis.append("text").attr("x", left - 6).attr("y", top + i * c + c * 0.7).attr("text-anchor", "end").attr("font-size", 10).attr("fill", N.muted).text(w); });
       // months under the grid (month names only); the years are their own row, over the January 1 rules (v2.1)
       d3.utcMonths(new Date(days[0].date), new Date(days[days.length - 1].date)).forEach((m) => {
         const x = left + d3.utcMonday.count(t0, d3.utcMonday.ceil(m)) * c;
-        gAxis.append("text").attr("x", x).attr("y", top + 7 * c + 13).attr("font-size", 10).attr("fill", N.muted)
+        gAxis.append("text").attr("class", "halo").attr("x", x).attr("y", top + 7 * c + 13).attr("font-size", 10).attr("fill", N.muted)
           .text(d3.utcFormat("%b")(m));
       });
       // a thin rule at each January 1, in the gap before the week that contains it, with the year above it
@@ -132,7 +134,7 @@ export function mountAppointments(root, data) {
     return SH[Math.max(0, binOf(value(d)))];
   }
   function outlineOf(d) {
-    if (st.hover && st.hover.date === d.date) return N.paper; // the selected day: a white 2 px outline (v2.1)
+    if (st.hover && st.hover.date === d.date) return N.ink;
     if (st.step === 2 && !st.touched) return (d.widest && d.widest.reach >= 100) ? N.ink : null;
     if (st.step === 3 && !st.touched) return d.events_no_sport > 0 ? N.ink : null;
     return null;
@@ -163,6 +165,7 @@ export function mountAppointments(root, data) {
   }
   function drawNotes() {
     gNotes.selectAll("*").remove();
+    gLeaders.selectAll("*").remove();
     // weekday averages at the end of each row (desktop, step 2 and later)
     if (!phone && st.step >= 1) {
       const rx = svg.node().__rowX, ry = svg.node().__rowY;
@@ -178,9 +181,17 @@ export function mountAppointments(root, data) {
       if (!phone) days.filter((d) => LABELLED[d.date]).forEach((d) => {
         const p = pos(d);
         const lx = p.x + p.s / 2, y2 = p.y + p.s / 2;
-        gNotes.append("line").attr("x1", lx).attr("x2", lx).attr("y1", 16).attr("y2", y2 + 0.5).attr("stroke", N.muted).attr("stroke-width", 2.5);
-        gNotes.append("line").attr("x1", lx).attr("x2", lx).attr("y1", 16.5).attr("y2", y2).attr("stroke", N.paper).attr("stroke-width", 1.5);
-        gNotes.append("text").attr("x", lx).attr("y", 12).attr("text-anchor", "middle")
+        const below = LABEL_BELOW.has(d.date);
+        const gridBottom = svg.node().__rowY(6) + 10; // under the Sunday row
+        const y1 = below ? gridBottom + 16 : 16, ty = below ? gridBottom + 27 : 12; // below: past the month labels
+        gLeaders.append("line").attr("x1", lx).attr("x2", lx).attr("y1", y1).attr("y2", below ? y2 - 0.5 : y2 + 0.5).attr("stroke", N.muted).attr("stroke-width", 2.5);
+        gLeaders.append("line").attr("x1", lx).attr("x2", lx).attr("y1", below ? y1 - 0.5 : y1 + 0.5).attr("y2", y2).attr("stroke", N.paper).attr("stroke-width", 1.5);
+        // a month label the leader would cross (Mar 2026 for the Oscars) moves left so the line clears its text
+        if (below) gAxis.selectAll("text").each(function () {
+          const b = this.getBBox();
+          if (b.y > p.y && b.x < lx + 4 && b.x + b.width > lx - 4) d3.select(this).attr("x", +this.getAttribute("x") - (b.x + b.width - (lx - 4)));
+        });
+        gNotes.append("text").attr("x", lx).attr("y", ty).attr("text-anchor", "middle")
           .attr("font-size", 10).attr("font-weight", 700).attr("fill", N.ink).text(LABELLED[d.date]);
       });
     }
@@ -269,6 +280,11 @@ export function mountAppointments(root, data) {
   const graphicEl = scrollyEl.querySelector(".graphic");
   const phoneNow = () => window.matchMedia("(max-width: 699px)").matches;
   const coverEdge = () => graphicEl.getBoundingClientRect().bottom;
+  // the cards pin 24 px under the calendar's stuck height (sticky at top 0), kept in a CSS variable for the CSS rule
+  const pinAt = () => graphicEl.offsetHeight + 24;
+  const setPin = () => scrollyEl.style.setProperty("--appt-pin", `${pinAt()}px`);
+  new ResizeObserver(setPin).observe(graphicEl);
+  setPin();
   scrolly(scrollyEl, (i, dir, { animate }) => {
     if (i < 0 && !st.filled) return; // before the first step: the calendar is still empty
     st.step = Math.max(0, i);
@@ -279,7 +295,8 @@ export function mountAppointments(root, data) {
       st.filled = true;
     }
     paint(animate ? ms(i === 2 ? 600 : 300) : 0);
-  }, { offset: () => (phoneNow() ? window.innerHeight * 0.5 : coverEdge() + 40), cover: phoneNow() ? null : coverEdge });
+  }, { offset: () => (phoneNow() ? window.innerHeight * 0.5 : coverEdge() + 40), cover: phoneNow() ? null : coverEdge,
+    stick: phoneNow() ? null : pinAt });
 
   // ------------------------------------------------------------------ after: Show the data · Methodology
   after.innerHTML = "";
@@ -361,8 +378,8 @@ export function mountCompare(root, data) {
       .attr("fill", N.ink).attr("stroke", N.paper).attr("stroke-width", 2).style("cursor", "ew-resize")
       .attr("tabindex", 0).attr("role", "slider").attr("aria-label", `Your guess for the ${q.event}, in countries`)
       .attr("aria-valuemin", 0).attr("aria-valuemax", 125).attr("aria-valuenow", guess ?? 60);
-    svg.append("text").attr("x", x(0)).attr("y", 86).attr("font-size", 11).attr("fill", N.muted)
-      .text(guess == null ? "drag the dot, or use the arrow keys, to guess →" : `your guess: ${guess}`);
+    svg.append("text").attr("class", "prompt").attr("x", x(0)).attr("y", 88).attr("font-size", 13).attr("fill", N.muted)
+      .text(guess == null ? "Drag the dot, or use the arrow keys, to guess →" : `your guess: ${guess}`);
     const setG = (v) => { guess = Math.max(0, Math.min(125, Math.round(v))); drawGuess(); svg.select(".cmp-handle").node().focus(); };
     svg.call(d3.drag().on("start drag", (ev) => { if (!revealed) { guess = Math.max(0, Math.min(125, Math.round(x.invert(ev.x)))); drawGuess(); } }));
     handle.on("keydown", (ev) => {
