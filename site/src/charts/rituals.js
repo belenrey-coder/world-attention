@@ -527,7 +527,7 @@ export async function mountHolidays(root, data) {
     const occ = h.occurrences;
     const widest = occ.map((o) => `${o.peak_countries} countries in ${o.year}`).join(", ");
     const when = h.moving ? ` Its date: ${occ.map((o) => fmtD(new Date(o.date))).join(" → ")}.` : "";
-    textEl.innerHTML = `<b>${h.name}</b> trended in <b>${h.countries_any_n} countries during the period</b>${incl.length ? `, including ${incl.slice(0, -1).join(", ")}${incl.length > 1 ? " and " : ""}${incl[incl.length - 1]}` : ""}. Its widest days: ${widest}.${when}`;
+    textEl.innerHTML = `${h.name} trended in ${h.countries_any_n} countries during the period${incl.length ? `, including ${incl.slice(0, -1).join(", ")}${incl.length > 1 ? " and " : ""}${incl[incl.length - 1]}` : ""}. Its widest days: ${widest}.${when}`;
     if (!quiet) announce(textEl.textContent);
   }
   // hover a spike: holiday, day, countries

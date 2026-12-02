@@ -377,6 +377,9 @@ table.data th[aria-sort="descending"] button::after { content: " ▼"; font-size
 }
 
 /* ---------------------------------------------------------------- Rituals */
+/* the holiday map's sentence: 16 px Source Serif 4, regular, no bold (Text edits, Dec. 2) */
+.hc-text { font-family: var(--serif); font-size: 16px; font-weight: 400; line-height: 1.5; color: var(--ink); }
+.hc-text b { font-weight: 400; }
 .wm-svg svg, .ud-line svg, .hc-svg svg, .hc-map svg { display: block; max-width: 100%; height: auto; }
 /* the weather map and the usual day: one block, centered, exactly as wide as the map (--rit-w, set by rituals.js);
    the usual day 24 px under the map; both charts' Show the data · Methodology at the bottom */
