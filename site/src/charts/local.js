@@ -85,10 +85,7 @@ export function mountLocal(root, data) {
     const gap = phone ? 0 : 24;
     const colW = phone ? W : (W - 2 * gap) / 3;
     const maxH = phone ? Math.min(260, vh * 0.32) : Math.min(470, vh * 0.58);
-    // room above the local pile for its range band (its top, at the high end, sits above the pile) and the band label
-    const e0 = piles[0].estimate;
-    const pad = e0.high != null ? Math.ceil(((e0.high - e0.share) / e0.share) * maxH) + 18 : 0;
-    const labelH = (phone ? 96 : 166) + pad;
+    const labelH = phone ? 96 : 166;
     // heights proportional to share; the smallest pile is drawn at least one line tall (noted in the source)
     const hs = piles.map((p) => Math.max(LINE, (sh(p) / sh(piles[0])) * maxH));
     const ctx = document.createElement("canvas").getContext("2d");
@@ -116,7 +113,7 @@ export function mountLocal(root, data) {
       H = Math.max(H, yBase + 8);
     });
     rainSpots(out, W, H, ctx);
-    return { W, H, boxes, words: out, phone, pad };
+    return { W, H, boxes, words: out, phone };
   }
   // Rain: every word gets its own spot, so no two words ever overlap, standing or falling. Words are packed into
   // rows (at least RAIN_ROW apart) with random gaps and a small vertical jitter; each falls the same distance on the
@@ -162,8 +159,7 @@ export function mountLocal(root, data) {
     // labels per pile
     gLabels.selectAll("g.pl").data(L.boxes).join((en) => {
       const g = en.append("g").attr("class", "pl");
-      g.append("rect").attr("class", "range");
-      g.append("text").attr("class", "range-lab");
+      g.append("text").attr("class", "cnt");
       g.append("line").attr("class", "rule");
       g.append("text").attr("class", "num");
       g.append("text").attr("class", "lab");
@@ -172,24 +168,21 @@ export function mountLocal(root, data) {
     }).each(function (b) {
       const g = d3.select(this);
       const col = PILE_COLOR[b.p.group];
-      const y = b.top - (L.phone ? 96 : 166) - (b.p.group === "1" ? L.pad : 0);
+      const numCol = b.p.group === "1" ? PILE_COLOR["2-14"] : col; // the local pile's light blue is too pale for its number
+      const y = b.top - (L.phone ? 96 : 166);
       const named = data.words.filter((w) => w.pile === b.p.group && w.named);
-      // the local pile's range (81% to 86%): a light band behind the top of the pile
-      const e = b.p.estimate;
-      const has = e.low != null && e.high != null;
-      const rTop = b.yBase - (has ? e.high : 0) * b.scale, rBot = b.yBase - (has ? e.low : 0) * b.scale;
-      g.select(".range").attr("x", b.x0).attr("y", rTop).attr("width", has ? b.w : 0).attr("height", Math.max(0, rBot - rTop))
-        .attr("fill", col).attr("opacity", has ? 0.22 : 0);
-      g.select(".range-lab").attr("x", b.x0 + b.w).attr("y", rTop - 4).attr("text-anchor", "end").attr("font-size", 11)
-        .attr("fill", N.muted).text(has ? `range ${Math.round(e.low * 100)}–${Math.round(e.high * 100)}%` : "");
       g.select(".rule").attr("x1", b.x0).attr("x2", b.x0 + Math.min(b.w, 220)).attr("y1", y).attr("y2", y)
         .attr("stroke", col).attr("stroke-width", 3);
       g.select(".num").attr("x", b.x0).attr("y", y + (L.phone ? 34 : 50)).style("font-family", "var(--serif)")
-        .attr("font-size", L.phone ? 32 : 50).style("font-weight", 700).attr("fill", col)
+        .attr("font-size", L.phone ? 32 : 50).style("font-weight", 700).attr("fill", numCol)
         .html(() => { const m = shown(b.p).match(/^(\D*?)\s*([\d.]+%)$/); // "about" / "less than" smaller, the number full size
           return m && m[1] ? `<tspan font-size="0.5em">${esc(m[1])} </tspan>${m[2]}` : esc(shown(b.p)); });
       g.select(".lab").attr("x", b.x0).attr("y", y + (L.phone ? 52 : 72)).attr("font-size", 13).attr("font-weight", 700)
         .attr("fill", N.ink).text(b.p.label);
+      // the local pile's estimated range, as a caption under its label (no band)
+      const e = b.p.estimate;
+      g.select(".cnt").attr("x", b.x0).attr("y", y + (L.phone ? 66 : 87)).attr("font-size", 12).attr("fill", N.muted)
+        .text(e.low != null && e.high != null ? `estimated range ${Math.round(e.low * 100)}–${Math.round(e.high * 100)}%` : "");
       // two named examples, each on two short lines: name · countries, then what it is
       // phones: one example per pile, on one line
       g.selectAll("[class^=exn], [class^=exd]").text("");

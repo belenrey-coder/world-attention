@@ -328,7 +328,7 @@ def build_local():
               "topics": groups[g_]["topics"], "share": groups[g_]["topic_share"]} for g_ in ("1", "2-14", "15+")]
     # Best estimates after correcting for grouping errors (docs/PILES_INTERVALS.md, part 4, with the below-0.93
     # fragment end and the false-merge end; Belen, Dec. 6, 2026). The counted shares stay in "share".
-    est = {"1": {"share": 0.83, "low": 0.81, "high": 0.86, "display": "83%"},
+    est = {"1": {"share": 0.83, "low": 0.81, "high": 0.86, "display": "about 83%"},
            "2-14": {"share": 0.152, "display": "about 15%"},
            "15+": {"share": 0.018, "display": "less than 2%"}}
     for p_ in piles:
