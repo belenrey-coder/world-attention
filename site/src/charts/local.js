@@ -168,7 +168,9 @@ export function mountLocal(root, data) {
     }).each(function (b) {
       const g = d3.select(this);
       const col = PILE_COLOR[b.p.group];
-      const numCol = b.p.group === "1" ? PILE_COLOR["2-14"] : col; // the local pile's light blue is too pale for its number
+      // numbers keep their pile's PuBu shade; the local shade (#74A9CF, 2.5:1 on white) is darkened in lightness only,
+      // same hue and saturation, just to WCAG AA text contrast (4.5:1), still lighter than the 2-14 pile's number
+      const numCol = b.p.group === "1" ? "#3B7CAB" : col;
       const y = b.top - (L.phone ? 96 : 166);
       const named = data.words.filter((w) => w.pile === b.p.group && w.named);
       g.select(".rule").attr("x1", b.x0).attr("x2", b.x0 + Math.min(b.w, 220)).attr("y1", y).attr("y2", y)
