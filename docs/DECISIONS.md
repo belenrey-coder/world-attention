@@ -1801,3 +1801,7 @@ _Updated 2026-11-09, after the short-string, sport, 19:00 UTC and Wrapped fixes 
   - The chart's 30: out Google Gemini (Jan. 23 and Jun. 10, 2025) and ChatGPT (Nov. 18, 2025); in ChatGPT down (Jun. 10, 2025), Robert Duvall (87) and Edoardo Bove (86). No tie at 30th (31st: 85). Types: 20 deaths, 7 outages, 2 politics or conflict, 1 other. 23 of the 30 reach half their countries within an hour.
   - Moment-level statistics are unchanged: 589 sport-free shock moments, 601 flagged by the rule alone, estimate 474 [399, 546]. Counted as events, the five absorbed moments make 589 shocks 584 events (rule: 596 flagged, about 470 true).
   - `days.json` top-5 reach basis 154 / 2,130 / 66 → 155 / 2,132 / 63; Wrapped chart shocks joined max 60 → 59.
+
+### Piles: fragment labels at cosine ≥ 0.93 (2026-12-06)
+- `docs/piles_fragment_label_093.csv` (not committed) labels 50 random local topics that the 0.93 cosine cut would move to shared: 22 y, 23 n, 5 ?. Labels were suggested with AI assistance and reviewed row by row by Belen. `docs/piles_fragment_label_093.unlabelled_backup.csv` is the unlabelled copy and is not used.
+- Result (in `docs/PILES_INTERVALS.md`, part 4): the real share is 44–54%, depending on how "?" is counted. Corrected local share is about 83% (82–84%), shared about 17% (16–18%), and 15+ about 1.8%. Site text is not changed.

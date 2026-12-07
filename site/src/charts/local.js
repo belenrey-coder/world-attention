@@ -21,66 +21,55 @@ export function mountLocal(root, data) {
   const WORD = "#BCC4CF"; // pile words: neutral grey (spec)
   const PILE_COLOR = { "1": P[3], "2-14": P[5], "15+": P[6] }; // how many countries: PuBu, light → dark
   const piles = data.piles;
-  const fmtPct = (s) => `${(s * 100).toFixed(1).replace(/\.0$/, "")}%`;
-  const fmtK = (n) => (n >= 1000 ? `${Math.round(n / 1000).toLocaleString("en-US")},000` : n.toLocaleString("en-US"));
+  const shown = (p) => p.estimate.display; // the pile's number as printed (best estimate)
+  const sh = (p) => p.estimate.share;
   const scrollyEl = document.getElementById("local-scrolly");
   const after = document.getElementById("local-after");
 
-  // ------------------------------------------------------------------ guess first
-  const answer = piles[0].share;
+  // ------------------------------------------------------------------ guess first: five bands
+  const est = piles[0].estimate; // best estimate and range (docs/PILES_INTERVALS.md, part 4)
+  const pct = (v) => `${Math.round(v * 100)}%`;
+  const BANDS = [
+    { label: "Less than half", lo: 0, hi: 0.5 },
+    { label: "50–70%", lo: 0.5, hi: 0.7 },
+    { label: "70–80%", lo: 0.7, hi: 0.8 },
+    { label: "80–90%", lo: 0.8, hi: 0.9 },
+    { label: "More than 90%", lo: 0.9, hi: 1.01 },
+  ];
+  const right = BANDS.findIndex((bd) => est.share >= bd.lo && est.share < bd.hi);
   const guessEl = document.getElementById("local-guess");
   guessEl.innerHTML = `
     <div class="guess">
       <p class="chart-title" id="lg-q">What share of trending topics do you think never left their own country?</p>
-      <div class="controls">
-        <input type="range" id="lg-range" min="0" max="100" step="1" value="50" aria-labelledby="lg-q" aria-valuetext="50%">
-        <output for="lg-range" class="lg-val">50%</output>
-        <button type="button" class="lg-submit">Show me</button>
+      <div class="controls lg-bands" role="group" aria-labelledby="lg-q">
+        ${BANDS.map((bd, i) => `<button type="button" class="lg-band" data-i="${i}" aria-pressed="false">${bd.label}</button>`).join("")}
         <button type="button" class="lg-skip linkish">Skip</button>
       </div>
-      <div class="lg-answer" hidden>
-        <svg class="lg-bar" role="img"></svg>
-        <p class="result lg-text" aria-live="polite"></p>
-      </div>
+      <p class="result lg-text" aria-live="polite"></p>
     </div>`;
-  const gRange = guessEl.querySelector("#lg-range");
-  const gVal = guessEl.querySelector(".lg-val");
-  gRange.addEventListener("input", () => {
-    gVal.textContent = `${gRange.value}%`;
-    gRange.setAttribute("aria-valuetext", `${gRange.value}%`);
-  });
-  function reveal(guess) {
-    const box = guessEl.querySelector(".lg-answer");
-    box.hidden = false;
-    guessEl.querySelector(".lg-submit").disabled = true;
-    gRange.disabled = true;
-    const W = box.clientWidth || 600;
-    const svg = d3.select(box.querySelector("svg")).attr("viewBox", `0 0 ${W} 54`).attr("width", "100%")
-      .attr("aria-label", `The answer is ${fmtPct(answer)}${guess != null ? `; you guessed ${guess}%` : ""}.`);
-    svg.selectAll("*").remove();
-    const x = d3.scaleLinear([0, 1], [0, W - 50]);
-    svg.append("rect").attr("x", 0).attr("y", 18).attr("width", x(1)).attr("height", 12).attr("fill", N.gap);
-    svg.append("rect").attr("x", 0).attr("y", 18).attr("height", 12).attr("fill", P[5]).attr("width", 0)
-      .transition().duration(ms(600)).ease(d3.easeCubicInOut).attr("width", x(answer));
-    svg.append("text").attr("x", x(answer) + 6).attr("y", 29).attr("font-size", 14).attr("font-weight", 700)
-      .attr("fill", N.ink).text(fmtPct(answer));
-    if (guess != null) {
-      svg.append("line").attr("x1", x(guess / 100)).attr("x2", x(guess / 100)).attr("y1", 12).attr("y2", 36)
-        .attr("stroke", N.ink).attr("stroke-width", 2);
-      svg.append("text").attr("x", x(guess / 100)).attr("y", 50).attr("text-anchor", "middle").attr("font-size", 12)
-        .attr("fill", N.muted).text(`your guess: ${guess}%`);
-    }
+  const bandBtns = [...guessEl.querySelectorAll(".lg-band")];
+  function reveal(i) {
+    bandBtns.forEach((btn, j) => {
+      btn.disabled = true;
+      btn.setAttribute("aria-pressed", String(j === i));
+      btn.classList.toggle("is-chosen", j === i);
+      btn.classList.toggle("is-right", j === right);
+      if (j === right) btn.setAttribute("aria-label", `${BANDS[j].label}, the right answer`);
+    });
+    guessEl.querySelector(".lg-skip").disabled = true;
+    const fact = `about ${pct(est.share)} of topics trended in only one country, between ${pct(est.low)} and ${pct(est.high)}.`;
+    const cap = fact[0].toUpperCase() + fact.slice(1);
     guessEl.querySelector(".lg-text").textContent =
-      `${guess != null ? `You guessed ${guess}%. ` : ""}The answer is ${fmtPct(answer)}.`;
+      i == null ? cap : i === right ? `Yes: ${fact}` : `You guessed ${BANDS[i].label.replace(/^L/, "l").replace(/^M/, "m")}. ${cap}`;
   }
-  guessEl.querySelector(".lg-submit").addEventListener("click", () => reveal(+gRange.value));
+  bandBtns.forEach((btn, i) => btn.addEventListener("click", () => reveal(i)));
   guessEl.querySelector(".lg-skip").addEventListener("click", () => reveal(null));
 
   // ------------------------------------------------------------------ piles chart
   root.innerHTML = `<p class="chart-title">Trending topics by number of countries reached, Nov. 2024–May 2026</p><div class="lp-svg"></div>`;
   const svgWrap = root.querySelector(".lp-svg");
   const svg = d3.select(svgWrap).append("svg").attr("role", "img")
-    .attr("aria-label", `${data.takeaway} Three piles of real searches: ${piles.map((p) => `${fmtPct(p.share)} ${p.label}`).join(", ")}.`);
+    .attr("aria-label", `${data.takeaway} Three piles of real searches: ${piles.map((p) => `${shown(p)} ${p.label}`).join(", ")}.`);
   const gLabels = svg.append("g").attr("class", "lp-labels");
   const gWords = svg.append("g").attr("class", "lp-words");
   const tip = createTooltip(root);
@@ -96,9 +85,12 @@ export function mountLocal(root, data) {
     const gap = phone ? 0 : 24;
     const colW = phone ? W : (W - 2 * gap) / 3;
     const maxH = phone ? Math.min(260, vh * 0.32) : Math.min(470, vh * 0.58);
-    const labelH = phone ? 96 : 166;
+    // room above the local pile for its range band (its top, at the high end, sits above the pile) and the band label
+    const e0 = piles[0].estimate;
+    const pad = e0.high != null ? Math.ceil(((e0.high - e0.share) / e0.share) * maxH) + 18 : 0;
+    const labelH = (phone ? 96 : 166) + pad;
     // heights proportional to share; the smallest pile is drawn at least one line tall (noted in the source)
-    const hs = piles.map((p) => Math.max(LINE, (p.share / piles[0].share) * maxH));
+    const hs = piles.map((p) => Math.max(LINE, (sh(p) / sh(piles[0])) * maxH));
     const ctx = document.createElement("canvas").getContext("2d");
     ctx.font = `${FONT}px "Libre Franklin", sans-serif`;
     const words = phone ? subsetForPhone(data.words) : data.words;
@@ -109,7 +101,7 @@ export function mountLocal(root, data) {
       const x0 = phone ? 0 : i * (colW + gap);
       const yBase = phone ? (boxes.length ? boxes[i - 1].yBase + labelH + hs[i] + 20 : labelH + hs[0]) : labelH + maxH;
       const top = yBase - hs[i];
-      boxes.push({ p, x0, top, yBase, w: colW, h: hs[i] });
+      boxes.push({ p, x0, top, yBase, w: colW, h: hs[i], scale: maxH / sh(piles[0]) });
       // flow words line by line from the bottom of the pile up
       const list = words.filter((w) => w.pile === p.group && !w.named);
       let line = 0, cx = 0;
@@ -124,7 +116,7 @@ export function mountLocal(root, data) {
       H = Math.max(H, yBase + 8);
     });
     rainSpots(out, W, H, ctx);
-    return { W, H, boxes, words: out, phone };
+    return { W, H, boxes, words: out, phone, pad };
   }
   // Rain: every word gets its own spot, so no two words ever overlap, standing or falling. Words are packed into
   // rows (at least RAIN_ROW apart) with random gaps and a small vertical jitter; each falls the same distance on the
@@ -170,25 +162,34 @@ export function mountLocal(root, data) {
     // labels per pile
     gLabels.selectAll("g.pl").data(L.boxes).join((en) => {
       const g = en.append("g").attr("class", "pl");
+      g.append("rect").attr("class", "range");
+      g.append("text").attr("class", "range-lab");
       g.append("line").attr("class", "rule");
       g.append("text").attr("class", "num");
       g.append("text").attr("class", "lab");
-      g.append("text").attr("class", "cnt");
       [0, 1].forEach((j) => { g.append("text").attr("class", `exn${j}`); g.append("text").attr("class", `exd${j}`); });
       return g;
     }).each(function (b) {
       const g = d3.select(this);
       const col = PILE_COLOR[b.p.group];
-      const y = b.top - (L.phone ? 96 : 166);
+      const y = b.top - (L.phone ? 96 : 166) - (b.p.group === "1" ? L.pad : 0);
       const named = data.words.filter((w) => w.pile === b.p.group && w.named);
+      // the local pile's range (81% to 86%): a light band behind the top of the pile
+      const e = b.p.estimate;
+      const has = e.low != null && e.high != null;
+      const rTop = b.yBase - (has ? e.high : 0) * b.scale, rBot = b.yBase - (has ? e.low : 0) * b.scale;
+      g.select(".range").attr("x", b.x0).attr("y", rTop).attr("width", has ? b.w : 0).attr("height", Math.max(0, rBot - rTop))
+        .attr("fill", col).attr("opacity", has ? 0.22 : 0);
+      g.select(".range-lab").attr("x", b.x0 + b.w).attr("y", rTop - 4).attr("text-anchor", "end").attr("font-size", 11)
+        .attr("fill", N.muted).text(has ? `range ${Math.round(e.low * 100)}–${Math.round(e.high * 100)}%` : "");
       g.select(".rule").attr("x1", b.x0).attr("x2", b.x0 + Math.min(b.w, 220)).attr("y1", y).attr("y2", y)
         .attr("stroke", col).attr("stroke-width", 3);
       g.select(".num").attr("x", b.x0).attr("y", y + (L.phone ? 34 : 50)).style("font-family", "var(--serif)")
-        .attr("font-size", L.phone ? 32 : 50).style("font-weight", 700).attr("fill", col).text(fmtPct(b.p.share));
+        .attr("font-size", L.phone ? 32 : 50).style("font-weight", 700).attr("fill", col)
+        .html(() => { const m = shown(b.p).match(/^(\D*?)\s*([\d.]+%)$/); // "about" / "less than" smaller, the number full size
+          return m && m[1] ? `<tspan font-size="0.5em">${esc(m[1])} </tspan>${m[2]}` : esc(shown(b.p)); });
       g.select(".lab").attr("x", b.x0).attr("y", y + (L.phone ? 52 : 72)).attr("font-size", 13).attr("font-weight", 700)
         .attr("fill", N.ink).text(b.p.label);
-      g.select(".cnt").attr("x", b.x0).attr("y", y + (L.phone ? 66 : 87)).attr("font-size", 12).attr("fill", N.muted)
-        .text(`${fmtK(b.p.topics)} topics`);
       // two named examples, each on two short lines: name · countries, then what it is
       // phones: one example per pile, on one line
       g.selectAll("[class^=exn], [class^=exd]").text("");
@@ -264,7 +265,7 @@ export function mountLocal(root, data) {
   const keyLayer = d3.select(root).append("div").attr("class", "lp-keys sr-focus");
   function keyButtons() {
     keyLayer.selectAll("button").data(piles).join("button").attr("type", "button")
-      .attr("class", "lp-key").text((p) => `${fmtPct(p.share)} pile: ${p.label}. Arrow keys step through its words.`)
+      .attr("class", "lp-key").text((p) => `${shown(p)} pile: ${p.label}. Arrow keys step through its words.`)
       .on("keydown", function (ev, p) {
         const list = laid.filter((d) => d.w.pile === p.group);
         if (!list.length) return;
