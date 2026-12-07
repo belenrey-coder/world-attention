@@ -38,7 +38,7 @@ Conventions: national feeds; UTC unless a local hour is named; a moment is one t
 | 'Is it down' (463 topics): trends inside outage shocks (share) | 1,808 of 3,623 (50%) | `shocks.json` | `is_it_down` |
 | 'Is it down': widest day (countries) / top 10 days with a matching outage shock | 2025-11-18 (99) / 10 of 10 | `shocks.json` | `is_it_down.top10_days` |
 | Chart set: 60 shocks (by event reach once event groups are reviewed), of which hand-verified | 60 of 60 | `shocks.json` | `chart_top60` |
-| Shocks verified by hand label (all) | 133 | `shocks.json` | `moments[].verified` |
+| Shocks verified by hand label (all) | 134 | `shocks.json` | `moments[].verified` |
 | Estimated true number of shocks (flagged x precision / recall, 95% bootstrap interval) | 474 [399, 546] | `shocks.json` | `estimate_true_shocks` |
 | Sport-free global shock moments | 589 | `shocks.json` | `moments` |
 | ... of kind other | 400 | `shocks.json` | `moments[].kind` |
@@ -384,7 +384,7 @@ Conventions: national feeds; UTC unless a local hour is named; a moment is one t
 | Top-5 shared entries with 15+ countries: median share of countries that started it in the last 3 h | 1% | `../hours/YYYY-MM.json` | `shared[][4]` |
 | Top-5 shared entries with 15+ countries, by kind | shock 3,251, appointment 46,047, wave 282, ritual 1,352, other 4,851 | `../hours/YYYY-MM.json` | `shared[][2]` |
 | hours_kinds/: country-hours by kind of the country's own highest-volume shared topic, 6-hour window (s / a / w / r / o) | 39,384 / 721,061 / 5,524 / 66,330 / 225,996 | `../hours_kinds/YYYY-MM.json` | `codes` |
-| days.json top-5 entries by reach basis (moment / appointment event / verified shock event) | 155 / 2132 / 63 | `days.json` | `days[].top5[].reach_basis` |
+| days.json top-5 entries by reach basis (moment / appointment event / verified shock event) | 155 / 2131 / 64 | `days.json` | `days[].top5[].reach_basis` |
 | Days in days.json / days with at least one global moment / gap days | 537 / 487 / 51 | `days.json` | `days` |
 
 ## Wrapped
@@ -400,7 +400,7 @@ Conventions: national feeds; UTC unless a local hour is named; a moment is one t
 | Mean share of trends whose moment reached < 15 countries | 58.6% | `wrapped/<CC>.json` | `small_moment_share` |
 | Attention twin: same twin on all topics and without sport (countries) | 71 of 125 | `wrapped/<CC>.json` | `attention_twin, attention_twin_without_sport` |
 | Attention twin: countries whose twin has them as twin too, all topics / without sport | 44 / 62 | `wrapped/<CC>.json` | `attention_twin` |
-| Chart shocks joined per country: median / min / max (of 60) | 49 / 4 / 59 | `wrapped/<CC>.json` | `shocks.chart_shocks_joined` |
+| Chart shocks joined per country: median / min / max (of 60) | 48 / 4 / 59 | `wrapped/<CC>.json` | `shocks.chart_shocks_joined` |
 | Most often among the first 3 countries of a global moment (top 3) | Brazil 3351, United States 2662, United Kingdom 2658 | `wrapped/<CC>.json` | `shocks.global_moments_among_first_3` |
 | Surprising twin differs from the twin without sport / from the twin on all topics (countries) | 78 / 103 of 125 | `wrapped/<CC>.json` | `surprising_twin` |
 | first3_share with ties at the third country's 10-minute step shared, top 3 (not low_data) | Brazil 50%, Indonesia 24%, United Kingdom 24% | `wrapped/<CC>.json` | `shocks.first3_share_ties_shared` |

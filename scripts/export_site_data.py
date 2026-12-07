@@ -379,15 +379,18 @@ SHOCK_DESCRIPTIONS = {
     735702: "Spotify stopped working; searches asked “is spotify down” and “spotify not working”, starting in Europe.",
     626989: "Dawson’s Creek actor James Van Der Beek died; searches mentioned colorectal cancer.",
     457829: "Call of Duty co-creator Vince Zampella died in a car crash; searches mentioned a Ferrari 296 GTS.",
+    838324: "Searches turned to martial law in South Korea and its president, Yoon Suk Yeol; many, in several languages, asked what martial law means.",
 }
 
-SHOCKS_SHOWN = 24  # the Shocks chart: the top 5% of the estimated 474 shocks (23.7 -> 24) by event reach, ties at the
-                   # 24th kept (Spotify, James Van Der Beek and Vince Zampella at 91 countries -> 25 shown) (Belen, Dec. 1)
+SHOCKS_SHOWN = 25  # the Shocks chart: the 25 widest shocks by event reach, about the top 5% of the estimated 474; ties at
+                   # the cutoff are broken by countries within the first hour (Belen, Dec. 6, 2026: with South Korea's
+                   # martial law crisis added, Spotify 76, James Van Der Beek 72 and Vince Zampella 29 tie at 91 for 24th
+                   # to 26th, so Vince Zampella drops out). Until Dec. 6: the top 24 plus every tie with the 24th.
 
 
 def build_shocks():
     """The widest chart shocks by event reach, the top 5% of the estimated true shocks (from shocks.json chart_top60,
-    hand-verified; every shock tied with the last is kept), aggregated: name, type, date, event reach, within
+    hand-verified; ties at the cutoff broken by countries within the first hour), aggregated: name, type, date, event reach, within
     1 hour, minutes to half, a 10-minute curve for 3 hours timed from the third country, and each country's minutes
     from the first trend (for the replay on the opening map). Reads shocks.json locally; does not publish it."""
     import re
@@ -426,8 +429,7 @@ def build_shocks():
             "map": [[c, int((ts - t0).total_seconds() // 60)] for c, ts in first.items()],
         })
     rows.sort(key=lambda r: (-r["countries_24h"], -r["within_1h"]))
-    cut = rows[SHOCKS_SHOWN - 1]["countries_24h"]
-    rows = [r for r in rows if r["countries_24h"] >= cut]  # the 24 widest, plus any tied with the 24th
+    rows = rows[:SHOCKS_SHOWN]  # sorted by countries in 24 h, then countries within the first hour
     missing = [r["label"] for r in rows if not r["description"]]
     assert not missing, f"no description for {missing}"
     counts = {k: sum(r["type"] == k for r in rows) for k in SHOCK_TYPES}

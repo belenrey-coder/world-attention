@@ -1805,3 +1805,22 @@ _Updated 2026-11-09, after the short-string, sport, 19:00 UTC and Wrapped fixes 
 ### Piles: fragment labels at cosine ≥ 0.93 (2026-12-06)
 - `docs/piles_fragment_label_093.csv` (not committed) labels 50 random local topics that the 0.93 cosine cut would move to shared: 22 y, 23 n, 5 ?. Labels were suggested with AI assistance and reviewed row by row by Belen. `docs/piles_fragment_label_093.unlabelled_backup.csv` is the unlabelled copy and is not used.
 - Result (in `docs/PILES_INTERVALS.md`, part 4): the real share is 44–54%, depending on how "?" is counted. Corrected local share is about 83% (82–84%), shared about 17% (16–18%), and 15+ about 1.8%. Site text is not changed.
+
+### Shocks: recall check, South Korea added, tie rule (2026-12-06)
+- **Recall check** (`docs/SHOCKS_RECALL.md`, not committed). Shock candidates come from single-topic moment reach, so an event searched under different words can be split into small topics.
+  - Method: non-sport moments starting within 2 h were grouped when they share an English name, a Wikidata entry, or a pair of searches at e5-small cosine ≥ 0.93. Each group's event reach was then counted (2 h before to 24 h after).
+  - Result: one missed shock, South Korea's martial law crisis (Dec. 3, 2024). Its widest topic reached 49 countries, so it never entered the 100 widest by moment reach.
+  - The Myanmar earthquake (85 countries at most) and the Kamchatka earthquake and tsunami (89–90) stay below the top 25.
+  - Other big groups were scheduled (New Year, Women's Day, Labour Day, the Oscars, the Grammys) or too slow for the 15-in-an-hour rule (Qatar, James Ransone, Khamenei).
+- **South Korea added (Belen, Dec. 6).**
+  - Hand-checked as unscheduled, politics or conflict (`pipeline/events.py` `RECALL_ADDS`, read by `08_story_export.py`). It joins the chart pool outside the 100 widest.
+  - Event group in `docs/event_groups_review_recall.csv` (git-ignored), reviewed topic by topic. 12 topics accepted. Rejected: North Korea (look-alike), the 2025 presidential election (different topic), and the bare "South Korea" country topics (Belen: searches for the country's name alone are not counted).
+  - Event reach 92 countries, 38 within the first hour, half in 80 minutes.
+  - In the 60: South Korea in, Air India crash (65) out.
+  - Card description written from its searches only.
+- **Tie rule (Belen, Dec. 6).**
+  - The Shocks chart shows the 25 widest by event reach. Ties at the cutoff are broken by countries within the first hour (`SHOCKS_SHOWN = 25` in `scripts/export_site_data.py`). Until Dec. 6 it showed the top 24 plus every tie with the 24th.
+  - With South Korea at 92, Spotify (76 in the first hour), James Van Der Beek (72) and Vince Zampella (29) tie at 91, so Vince Zampella drops out.
+  - Types: 16 deaths, 7 outages, 2 politics or conflict. 21 of the 25 still reach half their countries within an hour.
+  - "About 470" is unchanged: South Korea was already one of the 589 rule shocks.
+- **Rerun:** `make story`, then `scripts/export_site_data.py shocks days wrapped`. No Claude calls.

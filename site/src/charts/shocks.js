@@ -1,4 +1,4 @@
-// Chapter 2 · Shocks (docs/SPEC.md, Chapter 2): the top 5% of shocks (25, ties kept) as step lines, x = 0 to 3 hours from the third
+// Chapter 2 · Shocks (docs/SPEC.md, Chapter 2): the top 5% of shocks (25; ties at the cutoff broken by countries within the first hour) as step lines, x = 0 to 3 hours from the third
 // country, y = countries reached. Five steps, only color changes: 1 all grey; 2 deaths, 3 outages, 4 politics or
 // conflict in their color; 5 the widest of each type, labelled. The legend filter and the measure toggle work from the
 // start; a step change clears the filter.

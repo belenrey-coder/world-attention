@@ -36,6 +36,13 @@ EVENT_MERGES = {
     105460: 114038,  # ChatGPT, 2025-11-18 09:00 -> Cloudflare outage, 2025-11-18
     462007: 114038,  # ChatGPT, 2025-11-18 11:40 -> Cloudflare outage, 2025-11-18
 }
+# Shocks found by the recall check (docs/SHOCKS_RECALL.md; Belen, Dec. 6, 2026): events split across many small
+# topics, so their widest single topic never reached the CHART_POOL_N widest by moment reach. Each is hand-checked
+# (moment id -> (scheduled label, event type), as in the chart verification sheets) and joins the chart pool; its
+# event group is in event_groups_review_recall.csv.
+RECALL_ADDS = {
+    838324: ("unscheduled", "politics_conflict"),  # South Korea martial law crisis, 2024-12-03 13:30 UTC
+}
 # host events shown under another name (the host moment's topic is not the service that failed)
 EVENT_NAMES = {219225: "ChatGPT"}
 MANY_CANDIDATES = 25      # events with more candidates than this are flagged as generic matches
@@ -119,7 +126,8 @@ def _first_minutes(rows, start):
 
 
 # review files per chapter: the shocks' (main + extra) and the appointments' are decided and switched on separately
-SHOCK_REVIEW_FILES = ["event_groups_review.csv", "event_groups_review_extra.csv", "event_groups_review_pope_titles.csv"]
+SHOCK_REVIEW_FILES = ["event_groups_review.csv", "event_groups_review_extra.csv", "event_groups_review_pope_titles.csv",
+                      "event_groups_review_recall.csv"]
 APPOINTMENT_REVIEW_FILES = ["event_groups_review_appointments.csv"] + \
     [f"event_groups_review_appointments_{i}.csv" for i in range(2, 20)]   # main + numbered follow-ups (if present)
 # the appointments chapter switches to event groups once the MAIN file is fully decided; later files (follow-ups such

@@ -376,6 +376,8 @@ for r in gm.itertuples():
                     + [related_text.get(r.topic_id, "")]).lower()
     ev_out = outage_evidence(r)
     hand_t = getattr(r, "hand_event_type", None)
+    if int(r.moment_id) in EV.RECALL_ADDS and not isinstance(hand_t, str):
+        hand_t = EV.RECALL_ADDS[int(r.moment_id)][1]   # hand check from the recall pass (events.RECALL_ADDS)
     if isinstance(hand_t, str):
         # hand label (validation samples / chart verification sheets) decides the split (Step 9 round 10)
         k = hand_t if hand_t in ("death", "outage") else "other"
@@ -392,7 +394,8 @@ for r in gm.itertuples():
     mm = np.array([c["min_from_start"] for c in cs])
     shocks.append({"moment_id": int(r.moment_id), "topic_id": r.topic_id, "name": r.topic_name, "kind": k,
                    "sub_kind": sk, "claude_type": r.type, "outage_evidence": ev_out if k == "outage" else None,
-                   "verified": getattr(r, "hand_scheduled", None) == "unscheduled",
+                   "verified": getattr(r, "hand_scheduled", None) == "unscheduled"
+                               or EV.RECALL_ADDS.get(int(r.moment_id), (None,))[0] == "unscheduled",
                    "kind_source": "hand label" if isinstance(hand_t, str) else "rule",
                    "date_utc": iso(r.start_utc), "reach": int(r.reach), "reach_60": int(r.reach_60),
                    "minutes_to_half": int(r.minutes_to_half), "phrasings": ph,
@@ -405,6 +408,8 @@ chart = shocks[:CHART_N]      # the chart set: the 60 widest shocks (verificatio
 CHART_POOL_N = 100
 if EVENT_GROUPS is not None:
     pool_ = [x for x in shocks[:CHART_POOL_N] if x["verified"] and x["moment_id"] not in EV.EVENT_MERGES]  # merged outages: one event
+    # plus the shocks found by the recall check (split across small topics; events.RECALL_ADDS)
+    pool_ += [x for x in shocks[CHART_POOL_N:] if x["moment_id"] in EV.RECALL_ADDS and x["verified"]]
     for x in pool_:
         grp = {x["topic_id"]} | EVENT_GROUPS.get(x["moment_id"], set())
         em = EV.metrics(t, grp, pd.Timestamp(x["date_utc"].replace("Z", ""), tz="UTC"))
