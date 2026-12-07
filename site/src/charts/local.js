@@ -10,6 +10,8 @@ import { pubu, neutral } from "../lib/colors.js";
 
 const FONT = 10;
 const LINE = 13;
+const LABEL_DESK = 176;  // label block above each pile: number, range, caption, two examples
+const LABEL_PHONE = 104;
 const RAIN_ROW = 20;   // rain rows: at least this far apart (font 10 px)
 const RAIN_GAP = 18;   // smallest horizontal gap between two falling words
 const RAIN_FALL = 140; // every word falls the same distance
@@ -69,7 +71,7 @@ export function mountLocal(root, data) {
   root.innerHTML = `<p class="chart-title">Trending topics by number of countries reached, Nov. 2024–May 2026</p><div class="lp-svg"></div>`;
   const svgWrap = root.querySelector(".lp-svg");
   const svg = d3.select(svgWrap).append("svg").attr("role", "img")
-    .attr("aria-label", `${data.takeaway} Three piles of real searches: ${piles.map((p) => `${shown(p)} ${p.label}`).join(", ")}.`);
+    .attr("aria-label", `${data.takeaway} Three piles of real searches: ${piles.map((p) => `${shown(p)} ${p.label} (${p.estimate.range})`).join(", ")}.`);
   const gLabels = svg.append("g").attr("class", "lp-labels");
   const gWords = svg.append("g").attr("class", "lp-words");
   const tip = createTooltip(root);
@@ -85,7 +87,7 @@ export function mountLocal(root, data) {
     const gap = phone ? 0 : 24;
     const colW = phone ? W : (W - 2 * gap) / 3;
     const maxH = phone ? Math.min(260, vh * 0.32) : Math.min(470, vh * 0.58);
-    const labelH = phone ? 96 : 166;
+    const labelH = phone ? LABEL_PHONE : LABEL_DESK;
     // heights proportional to share; the smallest pile is drawn at least one line tall (noted in the source)
     const hs = piles.map((p) => Math.max(LINE, (sh(p) / sh(piles[0])) * maxH));
     const ctx = document.createElement("canvas").getContext("2d");
@@ -171,7 +173,7 @@ export function mountLocal(root, data) {
       // numbers keep their pile's PuBu shade; the local shade (#74A9CF, 2.5:1 on white) is darkened in lightness only,
       // same hue and saturation, just to WCAG AA text contrast (4.5:1), still lighter than the 2-14 pile's number
       const numCol = b.p.group === "1" ? "#3B7CAB" : col;
-      const y = b.top - (L.phone ? 96 : 166);
+      const y = b.top - (L.phone ? LABEL_PHONE : LABEL_DESK);
       const named = data.words.filter((w) => w.pile === b.p.group && w.named);
       g.select(".rule").attr("x1", b.x0).attr("x2", b.x0 + Math.min(b.w, 220)).attr("y1", y).attr("y2", y)
         .attr("stroke", col).attr("stroke-width", 3);
@@ -179,17 +181,16 @@ export function mountLocal(root, data) {
         .attr("font-size", L.phone ? 32 : 50).style("font-weight", 700).attr("fill", numCol)
         .html(() => { const m = shown(b.p).match(/^(\D*?)\s*([\d.]+%)$/); // "about" / "less than" smaller, the number full size
           return m && m[1] ? `<tspan font-size="0.5em">${esc(m[1])} </tspan>${m[2]}` : esc(shown(b.p)); });
-      g.select(".lab").attr("x", b.x0).attr("y", y + (L.phone ? 52 : 72)).attr("font-size", 13).attr("font-weight", 700)
+      // the pile's range, directly under its number; then a small gap and the caption
+      g.select(".cnt").attr("x", b.x0).attr("y", y + (L.phone ? 50 : 70)).attr("font-size", 12).attr("fill", N.muted)
+        .text(b.p.estimate.range || "");
+      g.select(".lab").attr("x", b.x0).attr("y", y + (L.phone ? 68 : 94)).attr("font-size", 13).attr("font-weight", 700)
         .attr("fill", N.ink).text(b.p.label);
-      // the local pile's estimated range, as a caption under its label (no band)
-      const e = b.p.estimate;
-      g.select(".cnt").attr("x", b.x0).attr("y", y + (L.phone ? 66 : 87)).attr("font-size", 12).attr("fill", N.muted)
-        .text(e.low != null && e.high != null ? `estimated range ${Math.round(e.low * 100)}–${Math.round(e.high * 100)}%` : "");
       // two named examples, each on two short lines: name · countries, then what it is
       // phones: one example per pile, on one line
       g.selectAll("[class^=exn], [class^=exd]").text("");
       named.slice(0, L.phone ? 1 : 2).forEach((w, j) => {
-        const y0 = y + (L.phone ? 82 : 106) + j * 30;
+        const y0 = y + (L.phone ? 86 : 116) + j * 30;
         const where = b.p.group === "1" ? (w.country_names[0] || "") : `${w.countries} countries`;
         g.select(`.exn${j}`).attr("x", b.x0).attr("y", y0).attr("font-size", 12).attr("fill", N.ink)
           .html(`<tspan font-weight="700">${esc(w.label || w.translation || w.text)}</tspan><tspan fill="${N.muted}"> · ${esc(where)}</tspan>`);

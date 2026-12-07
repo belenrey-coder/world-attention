@@ -326,11 +326,14 @@ def build_local():
     piles = [{"group": g_, "label": {"1": "never left one country", "2-14": "reached 2 to 14 countries",
                                      "15+": "reached 15 or more"}[g_],
               "topics": groups[g_]["topics"], "share": groups[g_]["topic_share"]} for g_ in ("1", "2-14", "15+")]
-    # Best estimates after correcting for grouping errors (docs/PILES_INTERVALS.md, part 4, with the below-0.93
-    # fragment end and the false-merge end; Belen, Dec. 6, 2026). The counted shares stay in "share".
-    est = {"1": {"share": 0.83, "low": 0.81, "high": 0.86, "display": "about 83%"},
-           "2-14": {"share": 0.152, "display": "about 15%"},
-           "15+": {"share": 0.018, "display": "less than 2%"}}
+    # Best estimates after correcting for grouping errors (docs/PILES_INTERVALS.md, part 4; Belen, Dec. 6, 2026).
+    # Ranges come from two exact scenarios, each adding up to 100%: low-local = the cosine >= 0.93 merge
+    # (81.2848 / 16.7872 / 1.9280%), high-local = false merges split at p = 0.03, model A (85.4837 / 12.9659 /
+    # 1.5504%). Whole percentages for the first two piles, one decimal for 15+. The counted shares stay in "share".
+    est = {"1": {"share": 0.83, "low": 0.81, "high": 0.85, "display": "about 83%", "range": "between 81% and 85%"},
+           "2-14": {"share": 0.152, "low": 0.13, "high": 0.17, "display": "about 15%", "range": "between 13% and 17%"},
+           "15+": {"share": 0.018, "low": 0.016, "high": 0.019, "display": "less than 2%",
+                   "range": "between 1.6% and 1.9%"}}
     for p_ in piles:
         p_["estimate"] = est[p_["group"]]
     write("local.json", {
@@ -340,7 +343,7 @@ def build_local():
                 "pile (shown only in the pile labels). Hidden topics, junk topics and people reaching fewer than 15 countries are left out; each "
                 "sampled topic trended at least 3 times. Not one word per topic: piles are scaled by share.",
         "total_topics": int(sum(p_["topics"] for p_ in piles)), "piles": piles,
-        "takeaway": "About 83% of trending topics never left one country (between 81% and 86%).",
+        "takeaway": "About 83% of trending topics never left one country (between 81% and 85%).",
         "words": words})
 
 
