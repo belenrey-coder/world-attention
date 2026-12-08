@@ -940,6 +940,9 @@ def build_wrapped():
         q = (x.get("top_phrasings") or [x["name"]])[0]
         return {"search": q, "gloss": gl.get((cc, x["topic_id"]))}
 
+    # the median country's share of the world's shared moments (Your turn: "A typical country: about X%")
+    _sh = sorted(c["shocks"]["global_moments_joined"] / c["shocks"]["global_moments"] for c in cards.values())
+    typical = round((_sh[(len(_sh) - 1) // 2] + _sh[len(_sh) // 2]) / 2, 4)
     for cc, c in cards.items():
         sh = c["shocks"]
         joined_set = [chart_set[x["moment_id"]] for x in sh["chart_shocks_joined"] if x["moment_id"] in chart_set]
@@ -950,7 +953,7 @@ def build_wrapped():
             "local_top5": [x["name"] for x in c["uniquely_local_top5"]],
             "piles": piles_of(cc),
             "kept": [kept(cc, x) for x in c["uniquely_local_top5"][:3]],
-            "global_joined": sh["global_moments_joined"], "global_total": sh["global_moments"],
+            "global_joined": sh["global_moments_joined"], "global_total": sh["global_moments"], "global_typical": typical,
             "shocks_joined": len(joined_set), "shocks_total": len(chart_set),
             "biggest_shocks": [{"name": shock_name(x), "date": x["date"], "countries": x["countries_24h"]} for x in top_shocks],
             "first3_share": sh["first3_share"], "first3_rank": sh["first3_share_rank_without_low_data"],

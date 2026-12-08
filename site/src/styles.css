@@ -592,9 +592,10 @@ section.how a { color: var(--ink); }
 .lg-band.is-chosen { background: var(--gap); color: var(--ink); border-color: var(--ink); }
 .lg-band.is-right { color: var(--ink); font-weight: 700; box-shadow: 0 0 0 2px var(--ink); }
 .lg-band.is-right::after { content: " ✓"; }
-/* Your turn card: what it searched (three-part bar), what it kept, what it shared */
+/* Your turn card: how often it was part of the shared moments, its biggest of each kind, what it kept */
 .yt-sec { font-family: var(--sans); font-weight: 700; font-size: 13px; margin: 14px 0 4px; }
 .yt-head { font-family: var(--serif); font-size: 18px; line-height: 1.3; margin: 2px 0 4px; }
+.yt-card .yt-small.yt-typical { margin: 0 0 4px; }
 .yt-grey { color: var(--muted); }
 .yt-kept { list-style: none; padding: 0; margin: 0; font-family: var(--sans); font-size: 13px; }
 .yt-kept li { margin: 0 0 4px; }

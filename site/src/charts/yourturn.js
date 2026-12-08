@@ -16,13 +16,6 @@ const fmtDate = d3.utcFormat("%b. %-d, %Y");
 // country names read with "the" in a sentence ("What the United States searched")
 const THE = new Set(["United States", "United Kingdom", "Netherlands", "Philippines", "United Arab Emirates", "Dominican Republic"]);
 const theName = (n) => (THE.has(n) ? `the ${n}` : n);
-// a share as a simple fraction ("about 2 in 3"), or "about X%" below 8%
-const FRACS = [[1, 10], [1, 5], [1, 4], [1, 3], [2, 5], [1, 2], [3, 5], [2, 3], [7, 10], [3, 4]];
-function shareWords(x) {
-  if (x < 0.08) return `about ${Math.max(1, Math.round(x * 100))}%`;
-  const [n, m] = FRACS.reduce((b, f) => (Math.abs(f[0] / f[1] - x) < Math.abs(b[0] / b[1] - x) ? f : b));
-  return `about ${n} in ${m}`;
-}
 const fmtMonth = d3.utcFormat("%B %Y");
 const pct = (v) => `${Math.round(v * 100)}%`;
 const clock = (h) => (h === 0 ? "midnight" : h === 12 ? "noon" : `${h % 12} ${h < 12 ? "a.m." : "p.m."}`);
@@ -279,11 +272,14 @@ export async function mountYourTurn(rootEl, daysData) {
     // headline: the share of the world's shared moments (15+ countries within an hour) the country was part of
     const who = theName(c.name);
     const Who = `${who[0].toUpperCase()}${who.slice(1)}`;
-    const head = `${Who} was part of ${shareWords(c.global_joined / c.global_total)} of the moments the world shared.`;
+    const pct = Math.round((100 * c.global_joined) / c.global_total);
+    const head = `${Who} was part of about ${pct}% of the moments the world shared.`;
+    // the median country's share (from the Wrapped export), skipped when this country rounds to the same value
+    const typ = c.global_typical != null ? Math.round(100 * c.global_typical) : null;
     const only = c.piles.pct["1"];
     const kept = (c.kept || []).map((x) => `<li><span class="yt-kn">${esc(x.search)}</span>${x.gloss ? `<span class="yt-ks">${esc(x.gloss)}</span>` : ""}</li>`).join("");
     body.innerHTML = `
-      <p class="yt-head">${esc(head)}</p>
+      <p class="yt-head">${esc(head)}</p>${typ != null && pct !== typ ? `<p class="yt-small yt-grey yt-typical">A typical country: about ${typ}%.</p>` : ""}
       <p class="yt-sec">Its biggest of each kind</p>
       <p class="yt-small yt-grey">Click a moment to see it on the map.</p>
       <ul class="yt-moments">${["s", "a", "w", "r"].map(item).join("")}</ul>
