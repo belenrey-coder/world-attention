@@ -96,7 +96,7 @@ Every external call is cached: Wikidata responses go to `cache/wikidata/`, and C
 
 ## Methodology
 
-How the data was collected and processed, what "trending" means, how topics, moments and kinds are defined, how well topic merging was validated, and the limitations: [docs/METHODOLOGY.md](docs/METHODOLOGY.md). Every number the article quotes is in [docs/STORY_NUMBERS.md](docs/STORY_NUMBERS.md).
+The full methodology (how the data was processed, what was checked by hand, and its limitations) is on the site, in the Methodology panel under each chart and in "Methodology of the article" at the end of the page: https://belenrey-coder.github.io/world-attention/. The decisions behind it are in [docs/DECISIONS.md](docs/DECISIONS.md). Every number the article quotes is in [docs/STORY_NUMBERS.md](docs/STORY_NUMBERS.md).
 
 ## Citation
 
