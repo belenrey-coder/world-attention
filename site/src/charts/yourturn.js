@@ -75,11 +75,12 @@ export async function mountYourTurn(rootEl, daysData) {
   const svg = d3.select(mapWrap).append("svg");
   const hatch = hatchPattern(svg);
   const gLand = svg.append("g");
+  const gSel = svg.append("g").attr("pointer-events", "none"); // hover and outline, drawn above every country
   const loading = svg.append("text").attr("class", "halo").attr("text-anchor", "middle").attr("font-size", 14).attr("fill", N.muted);
   const proj = d3.geoEqualEarth();
   const path = d3.geoPath(proj);
   let paths, W, H;
-  // outline: the card's country after one of its moments was clicked (white 1.25 px, as in the Opening)
+  // outline: the card's country after one of its moments was clicked (white 1.25 px, as in the Opening and Rituals)
   // forced: the card moment just clicked; at its day and hour the outlined country takes that moment's kind
   const OPEN_DAY = dayIdx.get("2025-04-21"), OPEN_HOUR = 8;
   const st = { day: OPEN_DAY, hour: OPEN_HOUR, frame: null, month: null, hover: null, timer: null, outline: null, forced: null };
@@ -134,10 +135,22 @@ export async function mountYourTurn(rootEl, daysData) {
     loading.text(st.frame ? "" : `Loading ${fmtMonth(new Date(days[st.day].date))}…`);
     paths.transition().duration(dur).attr("fill", (f) => (isoById.has(f.id) ? fillFor(isoById.get(f.id), hs) : N.nodata));
     const hi = (f) => isoById.get(f.id);
-    paths.attr("stroke", (f) => (st.hover && hi(f) === st.hover ? N.ink : st.outline && hi(f) === st.outline ? N.paper : N.paper))
-      .attr("stroke-width", (f) => (st.hover && hi(f) === st.hover ? 2 : st.outline && hi(f) === st.outline ? 1.25 : 0.4));
-    if (st.outline) paths.filter((f) => hi(f) === st.outline).raise();
-    if (st.hover) paths.filter((f) => hi(f) === st.hover).raise();
+    // hover and outline as in the Opening and Rituals: a white 1.25 px outline; on the pale fills (no data,
+    // its own search, a gap) a grey ring outside it
+    const isPale = (iso) => { const c = hs && !hs.gap && hs.ofCountry.get(iso); return !c || !"sawr".includes(c.code); };
+    const sel = [...new Set([st.outline, st.hover].filter(Boolean))]
+      .map((iso) => ({ iso, f: land.find((f) => hi(f) === iso) })).filter((x) => x.f);
+    gSel.selectAll("g.sel").data(sel, (d) => d.iso).join((en) => {
+      const g = en.append("g").attr("class", "sel");
+      g.append("path").attr("class", "ring");
+      g.append("path").attr("class", "edge");
+      return g;
+    }).each(function ({ iso, f }) {
+      const g = d3.select(this);
+      g.select(".ring").attr("d", path(f)).attr("fill", "none").attr("stroke", N.muted).attr("stroke-width", 2.75)
+        .attr("stroke-linejoin", "round").attr("visibility", isPale(iso) ? "visible" : "hidden");
+      g.select(".edge").attr("d", path(f)).attr("fill", "none").attr("stroke", N.paper).attr("stroke-width", 1.25).attr("stroke-linejoin", "round");
+    });
     gapMsg.hidden = !(hs && hs.gap);
     openingLine.hidden = picked || st.forced != null || st.day !== OPEN_DAY || st.hour !== OPEN_HOUR;
     const date = new Date(days[st.day].date);
