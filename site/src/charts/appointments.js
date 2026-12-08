@@ -298,7 +298,7 @@ export function mountAppointments(root, data) {
   }, { offset: () => (phoneNow() ? window.innerHeight * 0.5 : coverEdge() + 40), cover: phoneNow() ? null : coverEdge,
     stick: phoneNow() ? null : pinAt });
 
-  // ------------------------------------------------------------------ after: Show the data · Methodology
+  // ------------------------------------------------------------------ after: Data · Methodology
   after.innerHTML = "";
   after.classList.add("m-wide"); // the Methodology panel opens at the full chart width
   showTheData(after, {

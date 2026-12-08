@@ -307,6 +307,11 @@ export async function mountYourTurn(rootEl, daysData) {
       { key: "n", label: "Countries sharing it", num: true }],
     rows: [],
   });
+  // the Data · Methodology buttons stay under the map; their panels open below the map and the card, at the full width
+  // of the section (as in the Opening), so the Methodology's two columns are as wide as in the other panels
+  const sd = main.lastElementChild;
+  const afterEl = document.getElementById("yourturn-after");
+  if (sd && afterEl) { const bar = sd.querySelector(".sd-toggles"); afterEl.appendChild(sd); main.appendChild(bar); }
   // ------------------------------------------------------------------ start: Apr 21, 2025, 08:00
   renderMap();
   if (reducedMotion()) playBtn.textContent = "▶ Next hour";

@@ -236,7 +236,7 @@ svg :focus-visible { outline: none; }
 /* phones: the tooltip docks to the bottom of the chart */
 .tooltip.is-docked { position: sticky; bottom: 0; left: 0; right: 0; max-width: none; width: 100%; margin-top: 8px; pointer-events: auto; }
 
-/* ---------------------------------------------------------------- show the data */
+/* ---------------------------------------------------------------- data */
 .show-data { margin-top: 12px; }
 .show-data > button { font-size: 13px; min-height: 36px; }
 .show-data .table-wrap { max-height: 420px; overflow: auto; border: 1px solid var(--rule); margin-top: 8px; }
@@ -381,14 +381,14 @@ table.data th[aria-sort="descending"] button::after { content: " ▼"; font-size
 .hc-legend .swatch { flex: none; margin-top: 3px; }
 .wm-svg svg, .ud-line svg, .hc-svg svg, .hc-map svg { display: block; max-width: 100%; height: auto; }
 /* the weather map and the usual day: one block, centered, exactly as wide as the map (--rit-w, set by rituals.js);
-   the usual day 24 px under the map; both charts' Show the data · Methodology at the bottom */
+   the usual day 24 px under the map; both charts' Data · Methodology at the bottom */
 .rit-unit { width: min(var(--rit-w, 900px), 100% - 2 * var(--gutter)); margin-inline: auto; }
 .rit-unit > .chart { width: 100%; }
 .rit-unit #rit-day { margin-top: 24px; }
 .rit-data { margin-top: 20px; }
-/* small headings inside a shared Show the data (tables) or Methodology panel (texts) */
+/* small headings inside a shared Data (tables) or Methodology panel (texts) */
 .t-head { font-family: var(--sans); font-size: 13px; font-weight: 700; color: var(--ink); margin: 14px 0 4px; }
-.methodology .m-head { font-weight: 700; color: var(--ink); margin: 0 0 4px; break-after: avoid; }
+.methodology .m-head { font-weight: 400; color: var(--ink); margin: 0 0 4px; break-after: avoid; }
 .methodology .m-head:not(:first-child) { margin-top: 12px; }
 .wm-controls input[type="range"] { flex: 1; min-width: 160px; height: 44px; accent-color: var(--ink); }
 .wm-time { font-family: var(--sans); font-size: 13px; font-weight: 700; min-width: 150px; }
@@ -448,15 +448,16 @@ table.data th[aria-sort="descending"] button::after { content: " ▼"; font-size
 .yt-hour input[type="date"] { font: 13px var(--sans); min-height: 32px; padding: 0 6px; }
 @media (max-width: 899px) { .yt-grid { grid-template-columns: 1fr; } .yt-card { position: static; max-height: none; } }
 
-/* Show the data · Methodology: two toggles side by side under every chart */
+/* Data · Methodology: two toggles side by side under every chart */
 .sd-toggles { display: flex; flex-wrap: wrap; gap: 4px 20px; }
 .sd-toggles > button { font-size: 13px; min-height: 32px; }
-/* every Methodology panel opens like the Opening's: at the full width of its chart's stage, 15 px; two columns only
-   when the panel is 850 px or wider (850 - 40 padding - 2 border = 808 >= 2 x 380 + 48 gap), else one */
-.methodology { max-width: none; columns: 380px 2; column-gap: 48px; margin-top: 8px; padding: 16px 20px; border-left: 2px solid var(--rule); font-family: var(--sans); font-size: 15px; line-height: 1.55; color: var(--muted); }
-.methodology p { break-inside: avoid; }
+/* every Methodology panel opens like the Opening's: at the full width of its chart's stage, 15 px, always in two
+   columns (one only on phones) */
+.methodology { max-width: none; columns: 2; column-gap: 48px; margin-top: 8px; padding: 16px 20px; border-left: 2px solid var(--rule); font-family: var(--sans); font-size: 15px; line-height: 1.55; color: var(--muted); }
+.methodology p { orphans: 3; widows: 3; }
 .methodology p { margin: 0 0 8px; }
 .methodology p:last-child { margin-bottom: 0; }
+@media (max-width: 699px) { .methodology { columns: 1; } }
 
 /* ---------------------------------------------------------------- title screen → header (Chapter 0)
    The section is exactly one viewport. The title block is positioned by lib/header.js from the scroll position:
@@ -486,7 +487,7 @@ table.data th[aria-sort="descending"] button::after { content: " ▼"; font-size
 section.chapter.op-chapter { padding-top: 0; border-top: 0; }
 .op-scrolly { position: relative; }
 /* the Opening stage: one 1400 px unit (window − 80 px at most), a 340 px text card on the left and the graphic
-   (the map takes the rest, up to 1000 px; squares under it; then the controls row and the Show the data row, their
+   (the map takes the rest, up to 1000 px; squares under it; then the controls row and the Data row, their
    space reserved from the start) on the right. The graphic block sits in the vertical middle of the screen; the card is
    centered on the middle of the map + squares (--op-card-shift, set by opening.js), so it grows evenly up and down. */
 .op-sticky {
@@ -518,7 +519,7 @@ section.chapter.op-chapter { padding-top: 0; border-top: 0; }
 .op-after { align-self: stretch; transition: opacity var(--t-color) var(--ease); font-family: var(--sans); }
 .op-after[data-on="false"] { opacity: 0; visibility: hidden; }
 /* the controls under the squares, in the map's column and as wide as the map: row 1 Replay + scrubber, row 2 Find
-   your country (under Replay) and its sentence, row 3 Show the data · Methodology. Their space is reserved from the
+   your country (under Replay) and its sentence, row 3 Data · Methodology. Their space is reserved from the
    start (hidden until after step 4), so nothing moves when they appear. */
 .op-controls { display: grid; grid-template-columns: auto 1fr; gap: 16px; align-items: center; margin-top: 12px; }
 .op-find { display: flex; align-items: center; gap: 16px; margin-top: 10px; min-height: 36px; }
@@ -530,12 +531,13 @@ section.chapter.op-chapter { padding-top: 0; border-top: 0; }
 .op-range { width: 100%; height: 32px; accent-color: var(--ink); margin: 0; }
 .op-ticks { display: flex; justify-content: space-between; font-size: 10px; color: var(--muted); margin-top: -4px; }
 .op-result { font-size: 13px; line-height: 1.4; }
-/* Show the data and Methodology: directly under the controls, left-aligned with the stage */
+/* Data and Methodology: directly under the controls, left-aligned with the stage */
 .op-stage-w { width: min(1400px, 100% - 80px); margin-inline: auto; position: relative; }
 .op-stage-w .show-data { margin-top: 0; }
+.yt-main > .sd-toggles { margin-top: 12px; }
+.yt-after .show-data { margin-top: 0; }
 .op-stage-w .show-data > .table-wrap { margin-top: 8px; }
 /* the Opening's Methodology opens at the full stage width, in two columns */
-.methodology b { color: var(--ink); font-weight: 700; }
 .methodology a { color: var(--ink); }
 .op-steps { position: relative; margin-top: -100vh; margin-top: -100svh; pointer-events: none; }
 /* scroll rhythm: each step fires when its top crosses the middle of the screen. Step 1 fires as the stage reaches the
@@ -571,18 +573,22 @@ section.chapter.op-chapter { padding-top: 0; border-top: 0; }
   .op-play { justify-self: start; }
 }
 
-/* ---------------------------------------------------------------- How we made this (closing section, 720 px column) */
-section.how .prose p b { font-weight: 700; }
+/* ---------------------------------------------------------------- Methodology of the article (closing section, 720 px column) */
 section.how .how-title { margin: 0; }
 .how-toggle { font-family: var(--sans); font-size: 16px; font-weight: 700; color: var(--ink); background: var(--paper);
   border: 1px solid var(--rule); padding: 10px 16px; min-height: 44px; cursor: pointer; }
 .how-toggle:hover { border-color: var(--muted); }
 .how-body { margin-top: 24px; }
-section.how .how-h { font-family: var(--serif); font-size: 21px; font-weight: 700; margin: 36px 0 10px; scroll-margin-top: 24px; }
+/* the body uses the Methodology panels' type: 15 px sans, muted, 1.55; titles a little larger, regular weight */
+section.how .how-body { font-family: var(--sans); font-size: 15px; line-height: 1.55; color: var(--muted); }
+section.how .how-body p { font-size: 15px; line-height: 1.55; margin: 0 0 12px; }
+section.how .how-body li { font-size: 15px; line-height: 1.55; }
+section.how .how-h { font-family: var(--sans); font-size: 18px; font-weight: 400; color: var(--ink); margin: 32px 0 8px; scroll-margin-top: 24px; }
 section.how .how-body > .how-h:first-child { margin-top: 0; }
 section.how .how-body ul:not(.refs) { margin: 0 0 1em; padding-left: 1.2em; }
 section.how .how-body ul:not(.refs) li { margin: 0 0 8px; }
-section.how .refs { font-size: 16px; line-height: 1.5; margin: 0; padding-left: 1.2em; color: var(--ink); }
+section.how .refs { font-size: 14px; line-height: 1.5; margin: 0; padding-left: 1.2em; color: var(--muted); }
+section.how .refs li { font-size: 14px; }
 section.how .refs li { margin: 0 0 6px; }
 section.how a { color: var(--ink); }
 /* Opening guess: five band buttons; after a choice the chosen band is filled and the right one outlined */

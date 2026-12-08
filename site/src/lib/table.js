@@ -1,7 +1,7 @@
 import { methodologyHtml, methodologyGroupHtml } from "../methodology.js";
 import { reducedMotion } from "./a11y.js";
-// "Show the data": a toggle that reveals the plain HTML table behind a chart, sortable, with no download
-// (docs/SPEC.md, "Methodology and Show the data, one style").
+// "Data": a toggle that reveals the plain HTML table behind a chart, sortable, with no download
+// (docs/SPEC.md, "Methodology and Data, one style").
 
 /**
  * container: element to mount into.
@@ -9,7 +9,7 @@ import { reducedMotion } from "./a11y.js";
  * rows: array of objects. caption: string.
  */
 /**
- * methodology: a key of METHODS (src/methodology.js): adds a "Methodology" toggle beside "Show the data".
+ * methodology: a key of METHODS (src/methodology.js): adds a "Methodology" toggle beside "Data".
  */
 // an opened panel that starts below the bottom of the screen is scrolled up into view, so the click visibly does something
 function reveal(el) {
@@ -77,11 +77,11 @@ function buildTable({ columns, rows, caption }) {
 }
 
 /**
- * One "Show the data" toggle (one or several tables) and, with `methodology`, one "Methodology" toggle.
+ * One "Data" toggle (one or several tables) and, with `methodology`, one "Methodology" toggle.
  * tables: [{ heading, columns, rows, caption }] (or columns / rows / caption for a single table);
  * methodology: a key of METHODS, or [{ key, heading }] for one panel with several texts under small headings.
  */
-export function showTheData(container, { columns, rows, caption, tables = null, label = "Show the data", methodology = null }) {
+export function showTheData(container, { columns, rows, caption, tables = null, label = "Data", methodology = null }) {
   const wrap = document.createElement("div");
   wrap.className = "show-data";
   wrap.dataset.open = "false";
@@ -128,7 +128,7 @@ export function showTheData(container, { columns, rows, caption, tables = null, 
 }
 
 /**
- * Several charts sharing one Show the data · Methodology row (e.g. the weather map and the usual day): each chart
+ * Several charts sharing one Data · Methodology row (e.g. the weather map and the usual day): each chart
  * registers its part ({ order, heading, columns, rows, caption, methodology }); once all n have arrived (charts
  * mount at different times) the row is built, in `order`.
  */
@@ -167,7 +167,7 @@ function methodologyPanel(key, bar, mid) {
   return mp;
 }
 
-/** A Methodology toggle alone (no Show the data): the button goes into `bar` (default: a new .sd-toggles row in
+/** A Methodology toggle alone (no Data): the button goes into `bar` (default: a new .sd-toggles row in
  * `container`), the panel at the end of `container`. */
 export function methodologyToggle(container, key, bar = null) {
   if (!bar) { bar = document.createElement("div"); container.appendChild(bar); }

@@ -9,7 +9,7 @@ import { showTheData, dataGroup } from "../lib/table.js";
 import { keyNav, ms, reducedMotion, onEscape, liveRegion } from "../lib/a11y.js";
 import { pubu, gnbu, neutral } from "../lib/colors.js";
 
-// the weather map and the usual day share one Show the data · Methodology row at the bottom of their block
+// the weather map and the usual day share one Data · Methodology row at the bottom of their block
 let weatherGroupFn = null;
 const weatherGroup = () => (weatherGroupFn ||= dataGroup(document.getElementById("rit-data"), 2));
 let worldP = null;

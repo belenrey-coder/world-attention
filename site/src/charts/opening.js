@@ -4,7 +4,7 @@
 // darkest = 07:50). The graphic is hidden until step 1 (400 ms fade in, empty). Steps: 07:50 (22) → 08:00 (67) →
 // 08:10–08:50 tied to the scroll position (each refresh over a fifth of step 3; scrolling back rewinds) to 114; after
 // the steps the "Later" countries fill (123 by the end of the day), the card's fourth sentence appears, and Replay the
-// moment + the scrubber, Find your country, and Show the data · Methodology appear in three rows under the squares
+// moment + the scrubber, Find your country, and Data · Methodology appear in three rows under the squares
 // (space reserved from the start). Scroll: steps 1, 2 and 4 take 60vh each, step 3 100vh (20vh per refresh); the
 // finished stage is held through step 4's 60vh, then released. Reduced motion: each step shows its end state.
 import * as d3 from "d3";
@@ -183,7 +183,7 @@ export async function mountOpening(root, data) {
     const avail = root.clientWidth || 1000;
     phone = avail < 560;
     const sqH = phone ? 112 : 150;
-    // the whole block (counter, map, squares, controls, Show the data row) fits in the stage's height
+    // the whole block (counter, map, squares, controls, Data row) fits in the stage's height
     const stage = root.parentElement;
     const cs = getComputedStyle(stage);
     const stageH = stage.clientHeight - parseFloat(cs.paddingTop) - parseFloat(cs.paddingBottom);
@@ -292,7 +292,7 @@ export async function mountOpening(root, data) {
     requestAnimationFrame(placeAfter);
   }
   // 24 px from the bottom of the map to the highest label over the squares; the card centered on the middle of the
-  // map + squares; the Show the data and Methodology panels (outside the stage) pulled up to start right under row 3
+  // map + squares; the Data and Methodology panels (outside the stage) pulled up to start right under row 3
   // of the controls once the stage stops being held in place
   function placeAfter() {
     const labelTop = d3.min(sqSvg.selectAll("text.cnt, text.later").nodes(), (n) => n.getBBox().y);
@@ -499,7 +499,7 @@ export async function mountOpening(root, data) {
     onNoMatch: () => { found = null; result.textContent = "We don’t have data for that country."; paintSelection(); },
   });
 
-  // ------------------------------------------------------------------ show the data · methodology (under the graphic)
+  // ------------------------------------------------------------------ data · methodology (under the graphic)
   afterEl.hidden = true;
   showTheData(afterEl, {
     methodology: "opening",
@@ -513,7 +513,7 @@ export async function mountOpening(root, data) {
     ],
     rows: trending,
   });
-  // row 3 of the controls: the real Show the data · Methodology buttons, moved into the stage; their panels stay in
+  // row 3 of the controls: the real Data · Methodology buttons, moved into the stage; their panels stay in
   // #opening-after, at the full stage width. Opening one while the stage is still held scrolls to where the stage is
   // released (the screen looks the same there), so the panel opens directly under row 3.
   const bar = afterEl.querySelector(".sd-toggles");

@@ -318,7 +318,7 @@ export function mountShocks(root, data) {
     restyle(animate ? ms(300) : 0);
   });
 
-  // ------------------------------------------------------------------ show the data
+  // ------------------------------------------------------------------ data
   showTheData(after, {
     methodology: "shocks",
     caption: `The ${data.shocks.length} widest shocks, Nov. 2024 to May 2026 (event level, timed from the third country)`,

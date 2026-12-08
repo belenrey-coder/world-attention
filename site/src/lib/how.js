@@ -1,4 +1,4 @@
-// "How we made this" at the end of the article (docs/SPEC.md, v2): one button, collapsed by default; it opens the full
+// "Methodology of the article" at the end of the article (docs/SPEC.md, v2): one button, collapsed by default; it opens the full
 // text in the 720 px column. Any link to #how-we-made-this or to one of its parts (#how-data, #how-topics, #how-kinds,
 // #how-map, #how-color, #how-charts, #how-interaction), from a Methodology panel or the address bar, opens the section
 // and scrolls to that part.
