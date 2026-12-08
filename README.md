@@ -74,6 +74,7 @@ Each step reads the previous step's output. Run from the project root.
 | 6 profile | `.venv/bin/python pipeline/06_profile.py` | `docs/PROFILE.md` | ~1 min |
 | 7 checks | `.venv/bin/python pipeline/07_checks.py` | `docs/CHECKS.md`, `docs/review_sensitive.csv`, `docs/review_types.csv` | ~1 min |
 | 8 story | `make story` (`.venv/bin/python pipeline/08_story_export.py`) | `data/export/story/` (one JSON per chapter, < 1 MB each), `docs/STORY_NUMBERS.md` | ~1 min |
+| 9 validate | `.venv/bin/python pipeline/09_validate_shocks.py <stage>` (`make shocks-*`; stages listed in the script) | `docs/SHOCK_VALIDATION.md`, `docs/SHOCK_VALIDATION_2.md`, `docs/WAVES_VALIDATION.md`, `work/shock_estimate.json`; hand-label sheets in `docs/` stay local | seconds to a few min; Claude `label` stages ≤ 24 h batch (cached) |
 
 `make topics` reruns step 3 from cache (no API calls); `make after-topics` runs steps 4–7.
 
