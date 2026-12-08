@@ -12,6 +12,7 @@ An interactive article built with D3 on 18 months of Google Trends "Trending Now
 - **The data processing:** `pipeline/` (steps 01–09) and `scripts/export_site_data.py`.
 - **Design and data decisions:** `docs/DECISIONS.md`.
 - **Process documents** (spec, design boards, working notes): the rest of `docs/`, for reference only.
+- **Conversation thread with Claude Code:** `docs/claude-code-conversations/`.
 
 ## Run the site locally
 
@@ -113,3 +114,5 @@ Urman, A., Hannák, A., & Baumann, J. (2026). *Google Trend Archive: Global Real
   url={https://huggingface.co/datasets/aurman/GoogleTrendArchive}
 }
 ```
+
+**Note on AI assistance.** Claude Code was a key part of this project, especially for the data cleaning and for grouping searches into topics. The conversation thread is in `docs/claude-code-conversations/`.
