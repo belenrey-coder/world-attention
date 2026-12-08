@@ -91,6 +91,7 @@ export function mountRidge(root, data) {
       g.append("path").attr("class", "ar mark");
       g.append("line").attr("class", "base");
       g.append("text").attr("class", "name");
+      g.append("line").attr("class", "lead");
       g.append("text").attr("class", "peak halo");
       g.append("g").attr("class", "open");
       g.append("rect").attr("class", "hit").attr("fill", "transparent");
@@ -104,6 +105,19 @@ export function mountRidge(root, data) {
     rows.select(".hit").attr("x", phone ? 0 : 0).attr("width", W).attr("y", -rowH * 1.2).attr("height", rowH * 1.2 + 4);
     rows.each(function (s, i) { drawOpen(d3.select(this).select(".open"), s, i); });
     restyle(dur ? ms(300) : 0);
+    clearAxis();
+  }
+  // the prompt below the chart starts at least 12 px under the year labels, which can hang below the sticky graphic
+  // (both gaps measured here are the same at every scroll position; at the end the graphic meets the scrolly's bottom)
+  function clearAxis() {
+    const prompt = after.querySelector(".prompt");
+    const yrs = [...gAxis.node().querySelectorAll("text")].filter((t) => /^\d{4}$/.test(t.textContent));
+    if (!prompt || !yrs.length) return;
+    after.style.paddingTop = "0px";
+    const graphic = scrollyEl.querySelector(".graphic");
+    const over = Math.max(...yrs.map((t) => t.getBoundingClientRect().bottom)) - graphic.getBoundingClientRect().bottom;
+    const gap = prompt.getBoundingClientRect().top - scrollyEl.getBoundingClientRect().bottom;
+    after.style.paddingTop = `${Math.max(0, Math.ceil(12 - (gap - over)))}px`;
   }
   function restyle(dur = ms(300)) {
     const rows = gRows.selectAll("g.row");
@@ -112,13 +126,70 @@ export function mountRidge(root, data) {
       .attr("stroke", (s) => (st.focusRow >= 0 && stories[st.focusRow] === s ? N.ink : GC[s.group]))
       .attr("stroke-width", (s) => (st.focusRow >= 0 && stories[st.focusRow] === s ? 2 : 1));
     rows.select(".name").attr("font-weight", (s) => (lit(s) ? 700 : 400));
-    const nearRight = (s) => x(new Date(`${s.peak_month}-01`)) > W * 0.68;
-    rows.select(".peak").attr("text-anchor", (s) => (nearRight(s) ? "end" : "start"))
-      .attr("x", (s) => x(new Date(`${s.peak_month}-01`)) + (nearRight(s) ? -6 : 4)).attr("y", (s) => -Math.min(rowH * 1.8, (s.peak_countries / 125) * rowH * 1.8) - 3)
-      .attr("font-size", 11).attr("font-weight", 700).attr("fill", N.ink)
-      // no documented cause: only the month and the countries (never the story's own name)
-      .text((s) => (lit(s) ? `${s.peak_label || d3.utcFormat("%b %Y")(new Date(`${s.peak_month}-01`))} · ${s.peak_countries}` : ""));
+    placePeakLabels();
     drawBands();
+  }
+  // peak labels: inside the story's own row, just above its peak; if that space is taken, beside the peak with a short
+  // leader line. A label never overlaps another label, any story's ridge or the story names. Only documented causes
+  // are labelled (no label when the cause is not documented).
+  function placePeakLabels() {
+    const rows = gRows.selectAll("g.row");
+    const peakScale = d3.scaleLinear([0, 125], [0, rowH * 1.8]);
+    const base = stories.map((s, i) => rowTop(i) + rowH);
+    const xs = months.map((m) => x(m));
+    // the highest point of story j's ridge over [a, b] (monotone curve: each segment stays within its two months)
+    const ridgeTop = (j, a, b) => {
+      const v = stories[j].countries_per_month;
+      let top = Infinity;
+      for (let k = 0; k < xs.length - 1; k++) {
+        if (xs[k + 1] < a || xs[k] > b) continue;
+        top = Math.min(top, base[j] - peakScale(Math.max(v[k], v[k + 1])));
+      }
+      return top;
+    };
+    const hitsRidge = (bx, skip = -1) => stories.some((s, j) => { if (j === skip) return false; const t = ridgeTop(j, bx.x0, bx.x1); return t < bx.y1 && base[j] > bx.y0; });
+    const placed = [];
+    const hitsLabel = (bx) => placed.some((o) => bx.x0 < o.x1 && bx.x1 > o.x0 && bx.y0 < o.y1 && bx.y1 > o.y0);
+    const pad = 2, TH = 11, left = labelW + 8, right = W - 2;
+    rows.each(function (s, i) {
+      const g = d3.select(this);
+      const txt = g.select(".peak").attr("font-size", 11).attr("font-weight", 700).attr("fill", N.ink)
+        .text(lit(s) && s.peak_label ? `${s.peak_label} · ${s.peak_countries}` : "");
+      const lead = g.select(".lead").attr("stroke", N.muted).attr("stroke-width", 0.75).attr("visibility", "hidden");
+      if (!txt.text()) return;
+      const w = txt.node().getComputedTextLength();
+      const px = x(new Date(`${s.peak_month}-01`));
+      const py = base[i] - peakScale(s.peak_countries);
+      const inBounds = (bx) => bx.x0 >= left && bx.x1 <= right && !hitsLabel(bx);
+      const grow = (bx) => ({ x0: bx.x0 - pad, x1: bx.x1 + pad, y0: bx.y0 - pad, y1: bx.y1 + pad });
+      const box = (x0, yb) => ({ x0, x1: x0 + w, y0: yb - TH, y1: yb + 2 });
+      const near = (bx) => Math.hypot((bx.x0 + bx.x1) / 2 - px, (bx.y0 + bx.y1) / 2 - py);
+      // 1. just above its peak, inside its own row, clear of every ridge
+      const above = [px - w / 2, px - w + 8, px - 8].map((x0) => box(x0, py - 4))
+        .filter((bx) => bx.y0 >= rowTop(i) - 4 && inBounds(bx) && !hitsRidge(grow(bx)));
+      // 2. beside its peak with a leader line: inside its own row first (over its own ridge if needed), then a little
+      // above it; never over another story's ridge
+      const beside = (yTop) => {
+        const out = [];
+        for (let yb = base[i] - 1; yb - TH >= yTop; yb -= 2) {
+          for (let dx = 8; dx <= 200; dx += 4) for (const side of [1, -1]) {
+            const bx = box(side > 0 ? px + dx : px - dx - w, yb);
+            if (inBounds(bx) && !hitsRidge(grow(bx), i)) out.push({ bx, side });
+          }
+        }
+        return out.sort((a2, b2) => near(a2.bx) - near(b2.bx));
+      };
+      let c = above.length ? { bx: above.sort((a2, b2) => near(a2) - near(b2))[0], lead: false } : null;
+      if (!c) { const b2 = beside(rowTop(i) - 4); if (b2.length) c = { ...b2[0], lead: true }; }
+      if (!c) { const b2 = beside(rowTop(i) - rowH); if (b2.length) c = { ...b2[0], lead: true }; }
+      if (!c) { txt.text(""); return; }
+      placed.push(c.bx);
+      txt.attr("text-anchor", "start").attr("x", c.bx.x0).attr("y", c.bx.y1 - 2 - base[i]);
+      if (c.lead) {
+        const lx = c.side > 0 ? c.bx.x0 - 2 : c.bx.x1 + 2, ly = c.bx.y1 - 2 - TH / 2 + 1;
+        lead.attr("visibility", "visible").attr("x1", px).attr("y1", py - base[i]).attr("x2", lx).attr("y2", ly - base[i]);
+      }
+    });
   }
   function drawBands() {
     gBand.selectAll("*").remove();
@@ -225,6 +296,7 @@ export function mountRidge(root, data) {
   // the full width, as in the other chapters
   after.classList.add("rd-after");
   after.innerHTML = `<p class="prompt">Hover over a story to see what brought it back; click a story to see it day by day.</p>`;
+  clearAxis();
   const graphicEl = scrollyEl.querySelector(".graphic");
   const indent = () => after.style.setProperty("--rd-indent", `${Math.max(0, Math.round(graphicEl.getBoundingClientRect().left - after.getBoundingClientRect().left))}px`);
   new ResizeObserver(indent).observe(scrollyEl);
