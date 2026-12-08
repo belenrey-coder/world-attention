@@ -496,7 +496,7 @@ export async function mountOpening(root, data) {
     label: "Find your country", placeholder: "Find your country",
     items: countries.countries.map((c) => ({ id: c.iso2, name: c.name })),
     onPick: (it) => { found = byIso.get(it.id); result.textContent = sentence(found); paintSelection(); },
-    onNoMatch: () => { found = null; result.textContent = "We don’t have data for that country."; paintSelection(); },
+    onNoMatch: () => { found = null; result.textContent = "No data for that country."; paintSelection(); },
   });
 
   // ------------------------------------------------------------------ data · methodology (under the graphic)
