@@ -1,6 +1,40 @@
-# World attention: Google Trending Now, cleaned and merged into topics
+# All at Once
 
-The data foundation for a time machine of the world's attention: it cleans the data, merges every phrasing of a topic, detects moments and exports compact JSON for the site.
+An interactive article built with D3 on 18 months of Google Trends "Trending Now" lists for 125 countries. It asks how often, and in how many ways, the world searches for the same thing. When searches cross borders, they do so in four ways: shocks, appointments, waves and rituals.
+
+- Live site: https://belenrey-coder.github.io/world-attention/
+- Video: (link)
+
+## Where to look
+
+- **The article:** `site/index.html` and the D3 charts in `site/src/charts/` (one file per chapter).
+- **The data processing:** `pipeline/` (steps 01–09) and `scripts/export_site_data.py`.
+- **Design and data decisions:** `docs/DECISIONS.md`.
+- **Process documents** (spec, design boards, working notes): the rest of `docs/`, for reference only.
+
+## Run the site locally
+
+Needs Node.js 18 or later (the deploy uses Node 20).
+
+```bash
+cd site
+npm install
+npm run dev
+```
+
+`npm run dev` serves the article at http://localhost:5173/world-attention/. `npm run build` writes the production site to `site/dist/`, and `npm run preview` serves that build.
+
+## Repository structure
+
+- `site/`: the article. HTML, CSS, D3 v7 charts in `site/src/charts/`, and Scrollama for the scrolling steps. The data it loads is in `site/public/data/`.
+- `pipeline/` and `scripts/`: data processing and export.
+- `docs/`: decisions and checks.
+
+The published data files are aggregated. Raw data, API keys and review files are not included.
+
+## Data pipeline
+
+The pipeline cleans the data, merges every phrasing of a topic, detects moments and exports compact JSON for the site.
 
 Source: *Google Trend Archive* (`aurman/GoogleTrendArchive` on Hugging Face). These are the "Trending Now" searches for every available country and region, Nov 2024 – May 2026.
 
