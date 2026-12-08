@@ -3,6 +3,7 @@
 An interactive article built with D3 on 18 months of Google Trends "Trending Now" lists for 125 countries. It asks how often, and in how many ways, the world searches for the same thing. When searches cross borders, they do so in four ways: shocks, appointments, waves and rituals.
 
 - Live site: https://belenrey-coder.github.io/world-attention/
+- Best viewed in Google Chrome on a computer (desktop or laptop), in a full-size window.
 - Video: (link)
 
 ## Where to look
