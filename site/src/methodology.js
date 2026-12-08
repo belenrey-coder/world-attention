@@ -85,6 +85,7 @@ export const METHODS = {
     "Wave: the story the country joined in the most months with 15 or more countries (ties go to the story the country searched most, by the same volume rule), shown at the widest of the months it joined.",
     "Ritual: the holiday or the weather the country searched most, by the same volume rule; a holiday counts from 10 days before to 5 days after its date, and the weather shows the country’s usual weather hour, on the day the most countries started a weather search in that same hour, with its most-searched phrasing typed mostly in that country.",
     "Each “See top 10” list ranks the country’s moments of that kind by the same rule as the one shown, and clicking any of them opens the map on the hour of the country’s largest trend of it, with the country outlined and colored by that moment even if it searched something else more that hour. Times are UTC unless marked local; hatched countries are gaps in the data. As of 2026-05-17.",
+    "With the keyboard, pick a country from the menu; the arrow keys move the hour and Page Up / Page Down the day.",
     GAPS,
     MAPS,
   ],
