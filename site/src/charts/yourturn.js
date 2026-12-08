@@ -8,7 +8,7 @@ import { onEnterView } from "../lib/scrolly.js";
 import { createTooltip } from "../lib/tooltip.js";
 import { showTheData } from "../lib/table.js";
 import { ms, reducedMotion, liveRegion, onEscape } from "../lib/a11y.js";
-import { gnbu, neutral, hatchPattern, pubu } from "../lib/colors.js";
+import { gnbu, neutral, hatchPattern } from "../lib/colors.js";
 import { loadData } from "../lib/data.js";
 
 const fmtDay = d3.utcFormat("%A, %B %-d, %Y");
@@ -16,6 +16,13 @@ const fmtDate = d3.utcFormat("%b. %-d, %Y");
 // country names read with "the" in a sentence ("What the United States searched")
 const THE = new Set(["United States", "United Kingdom", "Netherlands", "Philippines", "United Arab Emirates", "Dominican Republic"]);
 const theName = (n) => (THE.has(n) ? `the ${n}` : n);
+// a share as a simple fraction ("about 2 in 3"), or "about X%" below 8%
+const FRACS = [[1, 10], [1, 5], [1, 4], [1, 3], [2, 5], [1, 2], [3, 5], [2, 3], [7, 10], [3, 4]];
+function shareWords(x) {
+  if (x < 0.08) return `about ${Math.max(1, Math.round(x * 100))}%`;
+  const [n, m] = FRACS.reduce((b, f) => (Math.abs(f[0] / f[1] - x) < Math.abs(b[0] / b[1] - x) ? f : b));
+  return `about ${n} in ${m}`;
+}
 const fmtMonth = d3.utcFormat("%B %Y");
 const pct = (v) => `${Math.round(v * 100)}%`;
 const clock = (h) => (h === 0 ? "midnight" : h === 12 ? "noon" : `${h % 12} ${h < 12 ? "a.m." : "p.m."}`);
@@ -256,23 +263,21 @@ export async function mountYourTurn(rootEl, daysData) {
         : "";
       return `<li>${btn(k, mo, "yt-moment", `<span class="yt-mk">${sw(k)}${label}</span><span class="yt-mn">${main_(mo)}</span><span class="yt-ms">${sub(mo)}</span>`)}${top}</li>`;
     };
-    // what it searched: the topics in its own list, by how many countries ever had them (the piles' bins)
-    const P = pubu();
-    const parts = [["1", "only here", P[3]], ["2-14", "also in 2–14 countries", P[5]], ["15+", "also in 15 or more countries", P[6]]];
-    const pc = c.piles.pct;
+    // headline: the share of the world's shared moments (15+ countries within an hour) the country was part of
     const who = theName(c.name);
-    const cap = `${who[0].toUpperCase()}${who.slice(1)}: ${pc["1"]}% only here, ${pc["2-14"]}% also in 2–14 countries, ${pc["15+"]}% also in 15 or more`;
+    const Who = `${who[0].toUpperCase()}${who.slice(1)}`;
+    const head = `${Who} was part of ${shareWords(c.global_joined / c.global_total)} of the moments the world shared.`;
+    const only = c.piles.pct["1"];
     const kept = (c.kept || []).map((x) => `<li><span class="yt-kn">${esc(x.search)}</span>${x.gloss ? `<span class="yt-ks">${esc(x.gloss)}</span>` : ""}</li>`).join("");
     body.innerHTML = `
-      <p class="yt-sec">What ${esc(who)} searched</p>
-      <p class="yt-barcap">${esc(cap)}</p>
-      <div class="yt-bar" role="img" aria-label="${esc(cap)}, at any time in the 18 months">${parts.map(([k, , col]) => `<span style="width:${pc[k]}%;background:${col}"></span>`).join("")}</div>
-      <div class="yt-barkey" aria-hidden="true">${parts.map(([k, lab, col]) => `<span><i class="swatch" style="background:${col}"></i>${lab}</span>`).join("")}</div>
-      <p class="yt-small yt-grey">at any time in the 18 months</p>
-      ${kept ? `<p class="yt-sec">What it kept</p><ul class="yt-kept">${kept}</ul>` : ""}
-      <p class="yt-sec">What it shared with the world</p>
+      <p class="yt-head">${esc(head)}</p>
+      <p class="yt-sec">Its biggest of each kind</p>
+      <p class="yt-small yt-grey">Click a moment to see it on the map.</p>
       <ul class="yt-moments">${["s", "a", "w", "r"].map(item).join("")}</ul>
-      <p class="prompt yt-small">Click a moment to see it on the map.</p>${c.low_data ? `<p class="source">This country has little data, so read its numbers with care.</p>` : ""}`;
+      <p class="yt-sec">What it kept to itself</p>
+      <p class="yt-small yt-grey">${only}% of its topics trended only here.</p>
+      ${kept ? `<ul class="yt-kept">${kept}</ul>` : ""}
+      ${c.low_data ? `<p class="source">This country has little data, so read its numbers with care.</p>` : ""}`;
     body.querySelectorAll(".yt-moment, .yt-topi").forEach((b) => b.addEventListener("click", () => jumpTo(iso, b.dataset.utc, b.dataset.k, b.dataset.name, b.dataset.reach)));
     body.querySelectorAll(".yt-more").forEach((b) => b.addEventListener("click", () => {
       const ol = document.getElementById(b.getAttribute("aria-controls"));
