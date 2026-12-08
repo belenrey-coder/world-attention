@@ -1838,7 +1838,7 @@ Replaces "Open issues (need a decision)" of Nov. 9. Each of its seven items, as 
 1. **Hand review.**
    - Done: topic-merging validation, `docs/validation_sample.csv` (v1, 177 of 200 pairs labelled, 23 "?") and `docs/validation_sample_v3.csv` (140 pairs, the final score; see "Final validation results").
    - Done: sensitive topics, the 7 priority-1 topics in `pipeline/sensitive_decisions.csv`, all kept. The rest of `docs/review_sensitive.csv` (837 rows) has no decisions, so those topics follow the default hiding rule.
-   - Not done: `docs/review_types.csv` (`correct_type` empty for all 110 rows).
+   - Done: topic types, `docs/review_types.csv` (reviewed by Belen, labels suggested with AI assistance). On rows 1–100, the topics Claude gave a type (rows 101–110 had none and don't count), excluding 1 "?" row (Lasso): **96 of 99 types correct, 97.0% (Wilson 95% interval 91.5%–99.0%)**. The 3 errors: Danish Meteorological Institute (company → other), Roro (other → person), Coldplay (team → person).
    - Partly done: `docs/link_review.csv`, a random sample of 30 accepted links checked, no clear errors (see "(g) Cross-language linking"); the file has no labels.
    - Not done as a separate review: `docs/GLOBAL_MOMENTS.md` and `docs/GLOBAL_MOMENTS_NO_SPORT.md`. Global moments were checked instead through the shock samples and the chart verification sheets (Step 9).
 2. **Known false merges:** measured, not fixed one by one. Precision 0.970 (v3 population estimate), disclosed in the site's Methodology (section 2). Their effect on the piles is shown as a range (section 10; entry "Piles: final ranges on the site").
@@ -1856,4 +1856,4 @@ Replaces "Open issues (need a decision)" of Nov. 9. Each of its seven items, as 
 - CHECKS C3: Brazil (also WARN) uses one time zone for the whole country.
 - CHECKS C4: the 19:00 UTC collection bump is flagged but not corrected, and 5 thin feeds are `low_data`. The site does not mention the bump; it doesn't affect the site's findings, since no chart shows a country's busiest hour.
 - CHECKS C6: the single-country share depends on its definition; the piles give a range for it.
-- `docs/review_types.csv` was not reviewed, so Claude's topic types are checked only through the other samples.
+- The type review found one merge error: row 59, the topic "Antonio Tejero" groups two different people, Antonio Tejero and Fernando Tejero (its top search is "fernando tejero"). It is not fixed.
