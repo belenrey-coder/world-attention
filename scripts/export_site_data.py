@@ -898,6 +898,48 @@ def build_wrapped():
     def shock_name(r):  # repeated names (four ChatGPT outages) are told apart by date
         y, mo, d = r["date"].split("-")
         return f'{r["label"]} ({_mon[int(mo) - 1]} {int(d)}, {y})' if _n[r["label"]] > 1 else r["label"]
+    # Your turn bar (Belen, Dec. 6, 2026): the topics that trended in this country, by the number of countries whose
+    # feed ever had them (1 / 2-14 / 15+, the piles' bins and base: national rows, junk removed, hidden counted)
+    import pandas as pd
+    import unicodedata
+    _meta = pd.read_parquet(INTERIM / "topic_meta.parquet").set_index("topic_id")
+    _junk = set(_meta.index[_meta.is_junk.astype(bool)])
+    _t = pd.read_parquet(INTERIM / "topics.parquet", columns=["topic_id", "country_code", "level"])
+    _t = _t[(_t.level == "country") & _t.topic_id.notna() & ~_t.topic_id.isin(_junk)][["topic_id", "country_code"]].drop_duplicates()
+    _reach = _t.groupby("topic_id").country_code.nunique()
+    _t["bin"] = pd.cut(_t.topic_id.map(_reach), [0, 1, 14, 10_000], labels=["1", "2-14", "15+"]).astype(str)
+    _bins = _t.groupby(["country_code", "bin"]).size().unstack(fill_value=0).reindex(columns=["1", "2-14", "15+"], fill_value=0)
+
+    def piles_of(cc):
+        r = _bins.loc[cc]
+        n = int(r.sum())
+        exact = {k: 100 * int(r[k]) / n for k in r.index}
+        pct = {k: int(v) for k, v in exact.items()}  # whole percentages that add up to 100 (largest remainder)
+        for k in sorted(exact, key=lambda k: -(exact[k] - int(exact[k])))[:100 - sum(pct.values())]:
+            pct[k] += 1
+        return {"topics": n, "share": {k: round(int(r[k]) / n, 4) for k in r.index}, "pct": pct}
+
+
+    # Short English descriptions (Claude, same model and settings as the topic names), reviewed in
+    # docs/wrapped_review_glosses.csv: a hand edit wins; otherwise shown only when the model marked it as certain.
+    gpath = ROOT / "docs" / "wrapped_review_glosses.csv"
+    gl = {}
+    if gpath.exists():
+        g_ = pd.read_csv(gpath, dtype=str, keep_default_na=False, encoding="utf-8-sig")
+        for r in g_.itertuples():
+            txt = r.edited_gloss.strip() or (r.gloss.strip() if r.model_sure == "True" and r.accept.strip().lower() not in ("n", "no") else "")
+            if txt:
+                gl[(r.country_code, r.topic_id)] = txt
+    else:
+        print("  warning: docs/wrapped_review_glosses.csv missing; kept topics shown without descriptions")
+
+    def kept(cc, item):
+        """A local topic as {search, gloss}: its most common search, and a short English description (None when
+        there is no certain one); a group of related topics is shown by its main member."""
+        x = item["members"][0] if item.get("is_group") else item
+        q = (x.get("top_phrasings") or [x["name"]])[0]
+        return {"search": q, "gloss": gl.get((cc, x["topic_id"]))}
+
     for cc, c in cards.items():
         sh = c["shocks"]
         joined_set = [chart_set[x["moment_id"]] for x in sh["chart_shocks_joined"] if x["moment_id"] in chart_set]
@@ -906,6 +948,8 @@ def build_wrapped():
             "iso2": cc, "name": c["country_name"], "low_data": c["low_data"],
             "local_share": c["local_share"], "local_rank": c["local_share_rank"], "local_rank_of": c["local_share_rank_of"],
             "local_top5": [x["name"] for x in c["uniquely_local_top5"]],
+            "piles": piles_of(cc),
+            "kept": [kept(cc, x) for x in c["uniquely_local_top5"][:3]],
             "global_joined": sh["global_moments_joined"], "global_total": sh["global_moments"],
             "shocks_joined": len(joined_set), "shocks_total": len(chart_set),
             "biggest_shocks": [{"name": shock_name(x), "date": x["date"], "countries": x["countries_24h"]} for x in top_shocks],

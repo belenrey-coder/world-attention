@@ -2897,7 +2897,9 @@ for st_ in WAVE_CHART:
     r_ = wv[wv.topic_id.isin(st_["topic_ids"])]
     m15 = [mo for mo, n_ in zip(months, st_["countries_per_month"]) if n_ >= 15]
     per_ = r_[r_.month.isin(m15)].groupby("country_code").month.agg(lambda s_: sorted(set(s_)))
-    _wave_cc.append((st_, m15, per_.to_dict()))
+    # the country's own search-volume band for the story (its largest trend in those months), the tie-break
+    vol_ = r_[r_.month.isin(m15)].groupby("country_code").vol.max()
+    _wave_cc.append((st_, m15, per_.to_dict(), vol_.to_dict()))
 # rituals: weather hours from the weather clock (rituals.json), holidays from the clean groups (both years)
 _wx_pk = {x["country"]: x for x in _pk_c}
 _hol_both = {}
@@ -3064,9 +3066,11 @@ def _wave_item(st_, m15, mj_, c_):
 
 def _my_moments(c_):
     top_ = {"shock": _rank(_shock_events, c_), "appointment": _rank(_appt_events, c_)}
-    wj_ = sorted([(st_, m15, per_[c_]) for st_, m15, per_ in _wave_cc if c_ in per_],
-                 key=lambda z_: (-len(z_[2]), -len(z_[1])))[:10]
-    top_["wave"] = [_wave_item(st_, m15, mj_, c_) for st_, m15, mj_ in wj_]
+    # waves: most months joined; ties to the country's own search-volume band, like the other kinds (Belen, Dec. 6,
+    # 2026; until then ties went to the story with more months at 15+), then more months at 15+
+    wj_ = sorted([(st_, m15, per_[c_], vol_.get(c_, 0)) for st_, m15, per_, vol_ in _wave_cc if c_ in per_],
+                 key=lambda z_: (-len(z_[2]), -float(z_[3]), -len(z_[1])))[:10]
+    top_["wave"] = [_wave_item(st_, m15, mj_, c_) | {"volume": int(v_)} for st_, m15, mj_, v_ in wj_]
     wx_ = _weather_moment(c_)
     rit_ = _rank(_rit_events, c_, 10)
     if wx_:
@@ -3109,7 +3113,7 @@ for c in W_CC:
 
     _wxr = w[w.country_code == c]
     waves_j = [{"story": st_["story"], "group": st_["group"], "months_15plus_joined": per_[c],
-                "months_15plus": len(m15)} for st_, m15, per_ in _wave_cc if c in per_]
+                "months_15plus": len(m15)} for st_, m15, per_, _v in _wave_cc if c in per_]
     wx_ = _wx_pk.get(c, {})
     bd = _bd.get(c)
     card = {"country_code": c, "country_name": cname.get(c), "low_data": c in LOW_DATA,

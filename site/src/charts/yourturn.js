@@ -8,11 +8,14 @@ import { onEnterView } from "../lib/scrolly.js";
 import { createTooltip } from "../lib/tooltip.js";
 import { showTheData } from "../lib/table.js";
 import { ms, reducedMotion, liveRegion, onEscape } from "../lib/a11y.js";
-import { gnbu, neutral, hatchPattern } from "../lib/colors.js";
+import { gnbu, neutral, hatchPattern, pubu } from "../lib/colors.js";
 import { loadData } from "../lib/data.js";
 
 const fmtDay = d3.utcFormat("%A, %B %-d, %Y");
 const fmtDate = d3.utcFormat("%b. %-d, %Y");
+// country names read with "the" in a sentence ("What the United States searched")
+const THE = new Set(["United States", "United Kingdom", "Netherlands", "Philippines", "United Arab Emirates", "Dominican Republic"]);
+const theName = (n) => (THE.has(n) ? `the ${n}` : n);
 const fmtMonth = d3.utcFormat("%B %Y");
 const pct = (v) => `${Math.round(v * 100)}%`;
 const clock = (h) => (h === 0 ? "midnight" : h === 12 ? "noon" : `${h % 12} ${h < 12 ? "a.m." : "p.m."}`);
@@ -40,6 +43,7 @@ export async function mountYourTurn(rootEl, daysData) {
     <p class="chart-sub yt-when" aria-live="polite"></p>
     <div class="legend yt-kinds" aria-hidden="true"><span>${sw("s")}Shock</span><span>${sw("a")}Appointment</span><span>${sw("w")}Wave</span><span>${sw("r")}Ritual</span><span>${sw("n")}Its own search</span><span>${sw("-")}No data</span></div>
     <div class="yt-map" tabindex="0" role="img" aria-roledescription="map"></div>
+    <p class="chart-sub yt-opening">This is the hour much of the world shared: the morning Pope Francis died. Most hours look different.</p>
     <p class="result yt-gapmsg" hidden>No data for this hour: Google’s collection had a gap.</p>
     <div class="controls yt-hour">
       <button type="button" class="yt-play">▶ Play</button>
@@ -52,6 +56,8 @@ export async function mountYourTurn(rootEl, daysData) {
   const mapWrap = main.querySelector(".yt-map");
   const when = main.querySelector(".yt-when");
   const gapMsg = main.querySelector(".yt-gapmsg");
+  const openingLine = main.querySelector(".yt-opening");
+  let picked = false; // the opening line shows only in the opening state (Apr. 21, 2025, 08:00, nothing picked)
   const range = main.querySelector("#yt-range");
   const hlabel = main.querySelector(".yt-hlabel");
   const playBtn = main.querySelector(".yt-play");
@@ -68,7 +74,8 @@ export async function mountYourTurn(rootEl, daysData) {
   let paths, W, H;
   // outline: the card's country after one of its moments was clicked (white 1.25 px, as in the Opening)
   // forced: the card moment just clicked; at its day and hour the outlined country takes that moment's kind
-  const st = { day: dayIdx.get("2025-04-21"), hour: 8, frame: null, month: null, hover: null, timer: null, outline: null, forced: null };
+  const OPEN_DAY = dayIdx.get("2025-04-21"), OPEN_HOUR = 8;
+  const st = { day: OPEN_DAY, hour: OPEN_HOUR, frame: null, month: null, hover: null, timer: null, outline: null, forced: null };
   const isForcedHour = () => st.forced && st.forced.day === st.day && st.forced.hour === st.hour;
   const frames = new Map();
   function frameFor(month) {
@@ -125,6 +132,7 @@ export async function mountYourTurn(rootEl, daysData) {
     if (st.outline) paths.filter((f) => hi(f) === st.outline).raise();
     if (st.hover) paths.filter((f) => hi(f) === st.hover).raise();
     gapMsg.hidden = !(hs && hs.gap);
+    openingLine.hidden = picked || st.forced != null || st.day !== OPEN_DAY || st.hour !== OPEN_HOUR;
     const date = new Date(days[st.day].date);
     when.innerHTML = `${fmtDay(date)} <span class="chart-sub">${String(st.hour).padStart(2, "0")}:00 world time</span>`;
     range.value = String(st.hour);
@@ -205,7 +213,7 @@ export async function mountYourTurn(rootEl, daysData) {
 
   // ------------------------------------------------------------------ the country card: its four moments
   const locale = (navigator.languages || [navigator.language || ""]).map((l) => (l.split("-")[1] || "").toUpperCase()).find((r) => wIndex.countries.some((c) => c.iso2 === r));
-  cardEl.innerHTML = `<p class="yt-cardtitle">Pick your country to see its biggest moments for each type of event</p><label class="sr-only" for="yt-country">Your country</label>
+  cardEl.innerHTML = `<p class="yt-cardtitle">Pick your country</p><label class="sr-only" for="yt-country">Your country</label>
     <select id="yt-country">${wIndex.countries.map((c) => `<option value="${c.iso2}">${c.name}</option>`).join("")}</select>
     <div class="yt-cardbody" aria-live="polite"></div>`;
   const csel = cardEl.querySelector("#yt-country");
@@ -215,6 +223,7 @@ export async function mountYourTurn(rootEl, daysData) {
     const day = d3.utcFormat("%Y-%m-%d")(t);
     if (!dayIdx.has(day)) return;
     stop();
+    picked = true;
     st.outline = iso;
     st.forced = { iso, code, name, reach, day: dayIdx.get(day), hour: t.getUTCHours() };
     go(dayIdx.get(day), t.getUTCHours(), { fade: true });
@@ -230,7 +239,7 @@ export async function mountYourTurn(rootEl, daysData) {
     const KINDS = {
       s: ["Shock", "shock", (x) => esc(x.name), (x) => `${dateOf(x)} · ${x.countries} countries`, "None it joined"],
       a: ["Appointment", "appointment", (x) => esc(x.name), (x) => `${dateOf(x)} · ${x.countries} countries`, "None it joined"],
-      w: ["Wave", "wave", (x) => esc(x.name), (x) => `${x.months_joined} of its ${x.months_15plus} months · widest in ${fmtMonth(new Date(x.month + "-01"))}, ${x.countries} countries`, "None it joined"],
+      w: ["Wave", "wave", (x) => esc(x.name), (x) => `trended here in ${x.months_joined} of the ${x.months_15plus} months it was searched in 15+ countries; widest in ${fmtMonth(new Date(x.month + "-01"))} (${x.countries} countries)`, "None it joined"],
       r: ["Ritual", "ritual", (x) => (x.kind === "weather" ? weatherName(x) : esc(x.name)),
         (x) => (x.kind === "weather" ? `${fmtDate(new Date(x.day))} · ${x.countries_same_hour} countries in the same hour` : `${dateOf(x)} · ${x.countries} countries`),
         "Too few searches"],
@@ -247,8 +256,21 @@ export async function mountYourTurn(rootEl, daysData) {
         : "";
       return `<li>${btn(k, mo, "yt-moment", `<span class="yt-mk">${sw(k)}${label}</span><span class="yt-mn">${main_(mo)}</span><span class="yt-ms">${sub(mo)}</span>`)}${top}</li>`;
     };
+    // what it searched: the topics in its own list, by how many countries ever had them (the piles' bins)
+    const P = pubu();
+    const parts = [["1", "only here", P[3]], ["2-14", "also in 2–14 countries", P[5]], ["15+", "also in 15 or more countries", P[6]]];
+    const pc = c.piles.pct;
+    const who = theName(c.name);
+    const cap = `${who[0].toUpperCase()}${who.slice(1)}: ${pc["1"]}% only here, ${pc["2-14"]}% also in 2–14 countries, ${pc["15+"]}% also in 15 or more`;
+    const kept = (c.kept || []).map((x) => `<li><span class="yt-kn">${esc(x.search)}</span>${x.gloss ? `<span class="yt-ks">${esc(x.gloss)}</span>` : ""}</li>`).join("");
     body.innerHTML = `
-      <p class="yt-headline">${pct(c.local_share)} of what trended in ${c.name} trended nowhere else.</p>
+      <p class="yt-sec">What ${esc(who)} searched</p>
+      <p class="yt-barcap">${esc(cap)}</p>
+      <div class="yt-bar" role="img" aria-label="${esc(cap)}, at any time in the 18 months">${parts.map(([k, , col]) => `<span style="width:${pc[k]}%;background:${col}"></span>`).join("")}</div>
+      <div class="yt-barkey" aria-hidden="true">${parts.map(([k, lab, col]) => `<span><i class="swatch" style="background:${col}"></i>${lab}</span>`).join("")}</div>
+      <p class="yt-small yt-grey">at any time in the 18 months</p>
+      ${kept ? `<p class="yt-sec">What it kept</p><ul class="yt-kept">${kept}</ul>` : ""}
+      <p class="yt-sec">What it shared with the world</p>
       <ul class="yt-moments">${["s", "a", "w", "r"].map(item).join("")}</ul>
       <p class="prompt yt-small">Click a moment to see it on the map.</p>${c.low_data ? `<p class="source">This country has little data, so read its numbers with care.</p>` : ""}`;
     body.querySelectorAll(".yt-moment, .yt-topi").forEach((b) => b.addEventListener("click", () => jumpTo(iso, b.dataset.utc, b.dataset.k, b.dataset.name, b.dataset.reach)));
@@ -261,7 +283,7 @@ export async function mountYourTurn(rootEl, daysData) {
     }));
   }
   csel.value = locale || "MX";
-  csel.addEventListener("change", () => { st.outline = null; st.forced = null; paint(0); showCard(csel.value); });
+  csel.addEventListener("change", () => { picked = true; st.outline = null; st.forced = null; paint(0); showCard(csel.value); });
   showCard(csel.value);
 
   table = showTheData(main, {

@@ -1824,3 +1824,13 @@ _Updated 2026-11-09, after the short-string, sport, 19:00 UTC and Wrapped fixes 
   - Types: 16 deaths, 7 outages, 2 politics or conflict. 21 of the 25 still reach half their countries within an hour.
   - "About 470" is unchanged: South Korea was already one of the 589 rule shocks.
 - **Rerun:** `make story`, then `scripts/export_site_data.py shocks days wrapped`. No Claude calls.
+
+### Your turn: short descriptions for "What it kept" (2026-12-07)
+- Each kept topic is shown by its most common search, with a short English description (at most 6 words) in grey below, e.g. "大村競艇" → "Ōmura boat racing venue". This replaces the English topic name on the card.
+- **How:** one Claude call per chunk of 120 topics, same model and settings as the English topic names (`claude-haiku-5-5`, thinking disabled, effort low, JSON-schema output), Messages API. Context per topic: country, search, topic name, type, other searches, group members and Google's related searches. The model also returned whether it was sure. Cost about $0.005.
+- **Coverage:** 336 kept topics (119 countries have kept topics; 12 have fewer than 3), not 375.
+- **Review** in `docs/wrapped_review_glosses.csv` (git-ignored). A hand edit (`edited_gloss`) wins; otherwise a description is shown only when the model marked it as certain (Belen, Dec. 7): 44 unsure ones are hidden, so those topics show the search only. One hand edit: ερα σπορ (GR) → "Greek public sports radio station". 292 of 336 topics show a description.
+- Spot-check sheet `docs/wrapped_review_glosses_spotcheck.csv` (git-ignored): 30 random "sure" descriptions plus every description for MX, JP, US, KR, ES and BR, for review by hand.
+- Spot check: 48 shown descriptions reviewed (30 random + all for MX, JP, US, KR, ES, BR); 41 correct, 7 corrected. Errors were added details the search doesn't support (e.g. 'preview', 'tickets'), duplicates, and one ambiguous abbreviation (kisd).
+- Methodology: "English topic names, translations and the short descriptions in Your turn were generated with Claude, an AI model, and spot-checked by hand; a description is shown only when the model marked it as certain."
+- **Rerun:** `scripts/export_site_data.py wrapped` (reads the review file). The descriptions themselves come from a one-off scratch script, not a pipeline step.
