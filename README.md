@@ -4,7 +4,7 @@ An interactive article built with D3 on 18 months of Google Trends "Trending Now
 
 - Live site: https://belenrey-coder.github.io/world-attention/
 - Best viewed in Google Chrome on a computer (desktop or laptop), in a full-size window.
-- Video: (link)
+- Video: https://youtu.be/q-YtrIjWHXo
 
 ## Where to look
 
