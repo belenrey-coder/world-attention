@@ -1759,35 +1759,6 @@ Sample 1 (`docs/shock_validation_sample.csv`, 100 moments) is now the **tuning**
   - `not_for_the_site` (the review files: `wrapped_review.json`, `rituals_review.json`, `rituals_review/`, `waves_review.json`)
   - `deprecated_removed` (the old frames)
 
-## Open issues (need a decision)
-
-_Updated 2026-11-09, after the short-string, sport, 19:00 UTC and Wrapped fixes (rerun from combine: combine, link, validation, moments, export, profile, checks)._
-
-**Resolved**
-- The Claude full run is done: 155,277 of 155,279 important strings labeled (2 failed twice and stay unlabeled). Total API spend is $3.17 (cap $5).
-- Wikidata is populated and final: 31,543 strings have an ID used for merging (36,933 found, minus 5,390 name-lookup IDs dropped from short low-confidence strings), and 26,014 topics have an ID. 6,476 names (7,926 strings) failed from rate limiting and are final "no ID"; there are no further lookups.
-- Generic short strings no longer pull unrelated searches into big topics, and `topic_id` is unique per group (see "(e) Combine").
-- Topics: 895,618 strings → 774,319 after combine → **765,159** after linking (771,190 before the raw match key; 787,885 before the recall rules).
-- **Validation (final):** v3 population estimate precision 0.970, recall 0.642 (see "Final validation results").
-
-**Still open**
-1. **Hand review (yours).**
-   - `docs/validation_sample.csv`: 200 pairs, regenerated for the new topics; the old one is `docs/validation_sample_v1.csv`. Fill `same_topic_label`, then run `make score`.
-   - `docs/review_sensitive.csv`: topics to keep or hide.
-   - `docs/review_types.csv`.
-   - Spot checks: `docs/link_review.csv`, `docs/GLOBAL_MOMENTS.md`, `docs/GLOBAL_MOMENTS_NO_SPORT.md`.
-2. **Known false merges.** Re-check groups such as "atletico madrid", "barcelos"/"barcelona" and Ramadan/Bayram in PROFILE.md ("10 merges that look questionable") and through the validation sample. Measured precision is ≈ 0.97 (v3 population estimate).
-3. **Data-check warnings** (`docs/CHECKS.md`; 4 PASS, 4 WARN, 0 FAIL):
-   - C2: 15/16 known events found; "Charlie Kirk shot" falls in the September 2025 collection gap.
-   - C3: 4 of 7 multi-zone countries are distorted by one zone per country. Wrapped now uses regional zones for US, CA and RU; BR (also WARN) still uses one zone.
-   - C4: the 19:00 UTC collection bump (busiest hour changes in 87 of 125 countries without it), plus unstable and thin feeds (5 Wrapped cards are `low_data`).
-   - C6: the single-country share depends on its definition.
-   - C8 is now PASS, but only just: 61% agreement against a 60% threshold.
-4. **Sport dominates global moments** (6,082 of 8,014; 68 of 73 reaching 100+ countries in an hour). How the site presents this is undecided; the data now has `is_sport` and a sport-free list.
-5. **How the site gets its data** is undecided. `data/export/` is git-ignored for now. The export now carries `is_sport` on global moments and `low_data` / `time_of_day_source` on Wrapped cards; `busiest_hour` is gone.
-6. **Git:** nothing is committed yet. `docs/validation_key*.csv` is git-ignored and must never be published.
-7. **Scope:** steps 3g (linking) and 4–7 go beyond the original brief. No new steps or features are added without your approval.
-
 ### Step 9 round 46: outage events merged (2026-12-01)
 - **Rule (Belen, Dec. 1):** searching for an alternative during an outage is part of the outage, and event reach counts any topic of the same event. Four outage events are merged by hand. The absorbed moments' topics join the host event's group (rows marked "hand merge" in `docs/event_groups_review_extra.csv`, git-ignored), and the absorbed moments are no longer chart shocks of their own (`pipeline/events.py` `EVENT_MERGES`, read by `08_story_export.py`).
   - Google Gemini, 2025-01-23 11:40 (moment 219121) → ChatGPT outage, 2025-01-23 (461851).
@@ -1834,3 +1805,55 @@ _Updated 2026-11-09, after the short-string, sport, 19:00 UTC and Wrapped fixes 
 - Spot check: 48 shown descriptions reviewed (30 random + all for MX, JP, US, KR, ES, BR); 41 correct, 7 corrected. Errors were added details the search doesn't support (e.g. 'preview', 'tickets'), duplicates, and one ambiguous abbreviation (kisd).
 - Methodology: "English topic names, translations and the short descriptions in Your turn were generated with Claude, an AI model, and spot-checked by hand; a description is shown only when the model marked it as certain."
 - **Rerun:** `scripts/export_site_data.py wrapped` (reads the review file). The descriptions themselves come from a one-off scratch script, not a pipeline step.
+
+### Piles: final ranges on the site (2026-12-06)
+- **Ranges (Belen, Dec. 6).** Each pile shows a best estimate and a range. The range ends are two exact scenarios, each adding up to 100% (`docs/PILES_INTERVALS.md`, part 4, not committed):
+  - Low-local end, the cosine ≥ 0.93 merge: 81.28% / 16.79% / 1.93% (1 country / 2–14 / 15+).
+  - High-local end, false merges split at *p* = 0.03, model A: 85.48% / 12.97% / 1.55%.
+- **Shown as** "between 81% and 85%", "between 13% and 17%" and "between 1.6% and 1.9%": whole percentages for the first two piles, one decimal for 15+. The best estimates are "about 83%", "about 15%" and "less than 2%" (`scripts/export_site_data.py`, `local.json` `estimate`).
+- **The guess** is a choice of five bands (less than half, 50–70%, 70–80%, 80–90%, more than 90%), not an exact number.
+- **Ranges are text,** printed under each pile; no shaded band is drawn.
+- **Local number color:** #3B7CAB, the local pile's shade darkened in lightness only, so the number reaches WCAG AA text contrast (4.5:1).
+
+### Your turn: the card's message (2026-12-07)
+- **Tried and replaced:** a card built around the country's own three piles (how many of its topics stayed local, reached 2–14 or 15+ countries).
+- **Final card (Belen, Dec. 7):**
+  - Headline: how often the country was part of the world's shared moments, the plain share `global_joined / global_total`, out of 7,999 global moments, as a percentage.
+  - "A typical country": the median share across the 125 countries, 0.2963, shown as "about 30%" (`global_typical`, computed in `scripts/export_site_data.py`). It is skipped when the country's rounded share equals it.
+  - Its biggest moment of each of the four kinds (shock, appointment, wave, ritual).
+  - What it kept to itself: the share of its topics that trended only there, and its kept topics with short descriptions (entry above).
+
+### Your turn: wave tie rule (2026-12-07)
+- A country's biggest wave is the story whose 15+ months it joined most often. **Ties** go to the story with the country's own larger search-volume band (its largest trend in those months), as for the other kinds, then to the story with more months at 15+ (`pipeline/08_story_export.py`, `_my_moments`). Until then, ties went straight to months at 15+.
+
+### Methodology rewrite (2026-12-07)
+- The Methodology panels and the closing section were rewritten in plain prose and in an impersonal voice (no "we").
+- The panel toggle is labelled "Data" (was "Show the data"), and the closing section is "Methodology of the article".
+- `README.md` and `docs/METHODOLOGY.md` now point to the site for the methodology; `docs/METHODOLOGY.md` is a short pointer.
+
+## Status at submission (2026-12-07)
+
+Replaces "Open issues (need a decision)" of Nov. 9. Each of its seven items, as resolved:
+
+1. **Hand review.**
+   - Done: topic-merging validation, `docs/validation_sample.csv` (v1, 177 of 200 pairs labelled, 23 "?") and `docs/validation_sample_v3.csv` (140 pairs, the final score; see "Final validation results").
+   - Done: sensitive topics, the 7 priority-1 topics in `pipeline/sensitive_decisions.csv`, all kept. The rest of `docs/review_sensitive.csv` (837 rows) has no decisions, so those topics follow the default hiding rule.
+   - Not done: `docs/review_types.csv` (`correct_type` empty for all 110 rows).
+   - Partly done: `docs/link_review.csv`, a random sample of 30 accepted links checked, no clear errors (see "(g) Cross-language linking"); the file has no labels.
+   - Not done as a separate review: `docs/GLOBAL_MOMENTS.md` and `docs/GLOBAL_MOMENTS_NO_SPORT.md`. Global moments were checked instead through the shock samples and the chart verification sheets (Step 9).
+2. **Known false merges:** measured, not fixed one by one. Precision 0.970 (v3 population estimate), disclosed in the site's Methodology (section 2). Their effect on the piles is shown as a range (section 10; entry "Piles: final ranges on the site").
+3. **Data-check warnings** (`docs/CHECKS.md`: 4 WARN, 4 PASS, 0 FAIL). Collection gaps are hatched in the charts and counted as lower bounds. Regional feeds give the weather hour in the US, Canada and Russia. The other warnings are listed under Known limitations below.
+4. **Sport:** handled by the sport rule (`pipeline/sport.py`), and the Appointments chapter, where sport is 98% of appointments and the calendar has "Without football" and "Without any sport" filters. Shocks and waves exclude sport.
+5. **Site data:** `scripts/export_site_data.py` writes aggregated JSON to `site/public/data/`, which is committed. `data/export/` stays git-ignored.
+6. **Git:** committed and deployed to GitHub Pages. `.env`, caches, raw and interim data, validation keys and the hand-review files are git-ignored (`.gitignore`, `docs/REVIEW_FILES.md`).
+7. **Scope:** steps 3g and 4–9 are part of the final pipeline and documented in `README.md`.
+
+**Topic counts.** 765,159 is every topic in `topics.parquet`, national and regional feeds together. The site counts national feeds only (684,507 topics) with junk topics removed (`topic_meta.is_junk`), which gives 683,397.
+
+**Known limitations** (still open, disclosed or accepted):
+- Recall of the topic merging is about 0.64, so some variants of the same topic stay apart (Methodology, sections 2 and 10).
+- CHECKS C2: "Charlie Kirk shot" falls in the September 2025 collection gap.
+- CHECKS C3: Brazil (also WARN) uses one time zone for the whole country.
+- CHECKS C4: the 19:00 UTC collection bump is flagged but not corrected, and 5 thin feeds are `low_data`. The site does not mention the bump; it doesn't affect the site's findings, since no chart shows a country's busiest hour.
+- CHECKS C6: the single-country share depends on its definition; the piles give a range for it.
+- `docs/review_types.csv` was not reviewed, so Claude's topic types are checked only through the other samples.
