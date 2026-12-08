@@ -542,7 +542,7 @@ export async function mountOpening(root, data) {
 }
 
 // Closing text: the block is held in the middle of the screen while the four kinds arrive, one per 40vh of scrolling
-// (the first as the block settles, the closing line after the fourth), then it is held 40vh more and scrolls on.
+// (the first as the block settles), then it is held 40vh more and scrolls on.
 // Scrolling back takes them away again. Reduced motion: everything is shown at once and nothing is held (CSS).
 const FOUR_STEP = 0.4; // of the screen height
 function fourKinds() {
@@ -555,7 +555,7 @@ function fourKinds() {
     const vh = window.innerHeight, h = block.offsetHeight;
     top = Math.max(40, Math.round((vh - h) / 2));
     block.style.top = `${top}px`;
-    wrap.style.height = `${h + Math.round((items.length) * FOUR_STEP * vh)}px`; // 4 kinds + closing line, then 40vh held
+    wrap.style.height = `${h + Math.round((items.length) * FOUR_STEP * vh)}px`; // 4 kinds, then 40vh held
     update();
   }
   function update() {

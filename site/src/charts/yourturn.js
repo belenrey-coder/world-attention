@@ -43,7 +43,7 @@ export async function mountYourTurn(rootEl, daysData) {
     <p class="chart-sub yt-when" aria-live="polite"></p>
     <div class="legend yt-kinds" aria-hidden="true"><span>${sw("s")}Shock</span><span>${sw("a")}Appointment</span><span>${sw("w")}Wave</span><span>${sw("r")}Ritual</span><span>${sw("n")}Its own search</span><span>${sw("-")}No data</span></div>
     <div class="yt-map" tabindex="0" role="img" aria-roledescription="map"></div>
-    <p class="chart-sub yt-opening">This is the hour much of the world shared: the morning Pope Francis died. Most hours look different.</p>
+    <p class="chart-sub yt-opening">This is the hour when much of the world searched for the same thing, the morning Pope Francis died, but most hours look very different.</p>
     <p class="result yt-gapmsg" hidden>No data for this hour: Google’s collection had a gap.</p>
     <div class="controls yt-hour">
       <button type="button" class="yt-play">▶ Play</button>

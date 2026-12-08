@@ -31,7 +31,7 @@ export async function mountWeatherMap(root, data) {
   const ordered = data.countries.slice().sort((a, b) => a.utc_peak_hour - b.utc_peak_hour || a.utc_offset_h - b.utc_offset_h);
   root.innerHTML = `
     <p class="chart-title">Countries where it is 6 a.m., hour by hour, and where weather searches peak</p>
-    <p class="chart-sub">Each country lights up at the local hour its weather searches usually peak. The lines show where it is each hour of the day; they move west as the day goes by.</p>
+    <p class="chart-sub">Each country lights up at the local hour its weather searches usually peak. The lines show where it is 6 a.m. at each hour of the day, and they move west as the day goes by.</p>
     <div class="controls wm-controls">
       <button type="button" class="wm-play">▶ Play one day</button>
       <label class="sr-only" for="wm-range">World time (UTC)</label>
@@ -191,7 +191,7 @@ export function mountUsualDay(root, data) {
     <div class="ud-line"></div>
     <div class="sd-toggles ud-toggles"><button type="button" class="ud-toggle" aria-expanded="false" aria-controls="ud-grid">Show every day of the archive ▸</button></div>
     <div class="ud-grid" id="ud-grid" hidden>
-      <p class="prompt">Every day of the archive, one row per day: the same stripe, day after day. Hover over a day to see which countries searched.</p>
+      <p class="prompt">Below, each row is one day of the archive, and the same stripe at 6 a.m. repeats day after day. Hover over a day to see which countries searched.</p>
       <canvas></canvas>
     </div>`;
   const lw = root.querySelector(".ud-line");
